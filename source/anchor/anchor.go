@@ -4,7 +4,6 @@ import (
 	"context"
 	"io/fs"
 	"os/exec"
-	"path"
 	"runtime/debug"
 	"strings"
 
@@ -45,9 +44,7 @@ func New(ctx context.Context, directory string) (Anchor, error) {
 		return Anchor{}, err
 	}
 
-	message, err := git.ContributeCommitMessage(
-		path.Join(path.Dir(repo.HookPath()), "commit-msg"),
-	)
+	message, err := git.ContributeCommitMessage(repo.SiblingHook("commit-msg"))
 	if err != nil {
 		return Anchor{}, err
 	}

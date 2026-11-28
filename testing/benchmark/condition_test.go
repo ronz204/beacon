@@ -166,7 +166,7 @@ func TestTheSignalTasksPointToTheirSkillOnlyWithThePacks(t *testing.T) {
 
 			pointed := strings.Contains(brief, skill)
 			if pointed != (condition == benchmark.ConditionPacks) {
-				t.Errorf("%s %s: pointed = %v\n%s", name, condition, pointed, brief)
+				t.Errorf("%s %s: pointed = %v", name, condition, pointed)
 			}
 		}
 	}

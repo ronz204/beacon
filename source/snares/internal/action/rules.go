@@ -3,6 +3,8 @@ package action
 import (
 	"context"
 	"slices"
+
+	"github.com/ronz204/beacon/source/spider"
 )
 
 const (
@@ -22,9 +24,11 @@ const (
 )
 
 func (s RuleSettings) wants(pack, piece string) bool {
-	return s.Present &&
-		slices.Contains(s.Enabled, pack) &&
-		!slices.Contains(s.Skip, piece)
+	if !s.Present || !slices.Contains(s.Enabled, pack) {
+		return false
+	}
+
+	return !slices.Contains(s.Skip, piece)
 }
 
 func (s RuleSettings) limits() (int, int) {
@@ -33,10 +37,19 @@ func (s RuleSettings) limits() (int, int) {
 		minimum = defaultCommitMin
 	}
 	if maximum <= 0 {
-		maximum = defaultCommitMax
+		maximum = max(defaultCommitMax, minimum+commitWindow)
 	}
 
-	return minimum, maximum
+	return min(minimum, maximum), maximum
+}
+
+func InvalidState(findings []spider.Finding) []Block {
+	block := invalidState(findings)
+	if block == nil {
+		return nil
+	}
+
+	return []Block{*block}
 }
 
 func CommitMessage(settings RuleSettings, message string) []Block {

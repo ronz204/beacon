@@ -10,11 +10,17 @@ const rulesFolder = ".cursor/rules/"
 
 type Agent struct{}
 
-func (Agent) Name() string { return "cursor" }
+func (Agent) Name() string {
+	return "cursor"
+}
 
-func (Agent) Moments() []agents.Moment { return nil }
+func (Agent) Moments() []agents.Moment {
+	return nil
+}
 
-func (Agent) Markers() []string { return []string{".cursor"} }
+func (Agent) Markers() []string {
+	return []string{".cursor"}
+}
 
 func (Agent) Contribute(
 	options agents.Options,

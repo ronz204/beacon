@@ -79,7 +79,8 @@ func TestPilot(t *testing.T) {
 					t.Fatal(err)
 				}
 
-				stream, err := agent.Run(context.Background(), directory, chosen)
+				ctx := context.Background()
+				stream, err := agent.Run(ctx, directory, chosen)
 				if err != nil {
 					t.Fatal(err)
 				}

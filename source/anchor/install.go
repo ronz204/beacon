@@ -19,6 +19,7 @@ const (
 	actionDelete = "delete"
 	binaryName   = "beacon"
 	packsRoot    = "packs"
+	commitWindow = 10
 	configPath   = ".beacon/config.yaml"
 
 	missingBinaryNote = "beacon is not on PATH; the agent calls it by " +
@@ -286,6 +287,9 @@ func (b PackBinding) resolved() catalog.Binding {
 	}
 	if b.CommitMax > 0 {
 		binding.Commit.Max = b.CommitMax
+	}
+	if binding.Commit.Max < binding.Commit.Min {
+		binding.Commit.Max = binding.Commit.Min + commitWindow
 	}
 
 	return binding.ForStacks(b.Stacks)

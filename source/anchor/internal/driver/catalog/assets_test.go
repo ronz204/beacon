@@ -22,8 +22,10 @@ const (
 var (
 	sixLetters  = regexp.MustCompile(`^[a-z]{6}$`)
 	longerRules = map[string]int{"domain": 75}
-	stackRules  = map[string]bool{"format": true, "errors": true, "domain": true}
-	extensions  = map[string][]string{
+	stackRules  = map[string]bool{
+		"format": true, "errors": true, "domain": true,
+	}
+	extensions = map[string][]string{
 		"go": {".go"},
 		"ts": {".ts", ".js"},
 		"py": {".py"},

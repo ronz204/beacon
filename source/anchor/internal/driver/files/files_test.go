@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -151,4 +152,31 @@ func TestRemovingARuleFileKeepsItsFolder(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, ".claude/rules")); err != nil {
 		t.Errorf("the rules folder must stay: %v", err)
 	}
+}
+
+func TestASiblingHookIsWrittenAsAHookAndBackedUpByItsOwnName(t *testing.T) {
+	ctx := context.Background()
+	repo, directory := newRepo(t)
+
+	sibling := repo.SiblingHook("commit-msg")
+	if sibling != ".git/hooks/commit-msg" {
+		t.Fatalf("sibling = %q", sibling)
+	}
+
+	if err := repo.Write(ctx, sibling, "#!/bin/sh\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.Backup(ctx, "stamp", sibling, "old"); err != nil {
+		t.Fatal(err)
+	}
+
+	written := filepath.Join(directory, ".git", "hooks", "commit-msg")
+	info, err := os.Stat(written)
+	if err != nil || info.Mode()&0o100 == 0 && !isWindows() {
+		t.Errorf("hook mode = %v, err %v", info, err)
+	}
+}
+
+func isWindows() bool {
+	return runtime.GOOS == "windows"
 }

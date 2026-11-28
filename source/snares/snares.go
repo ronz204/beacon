@@ -52,6 +52,7 @@ func (p ports) Added(ctx context.Context) ([]action.AddedLine, error) {
 		ctx,
 		p.project.Worktree(),
 		"diff", "--cached", "-U0", "--no-color", "--no-ext-diff",
+		"--no-renames", "--src-prefix=a/", "--dst-prefix=b/",
 		"--diff-filter=AM",
 	)
 	if err != nil {
@@ -71,7 +72,27 @@ func (p ports) Branch(ctx context.Context) string {
 		return ""
 	}
 
-	return strings.TrimSpace(name)
+	name = strings.TrimSpace(name)
+	if name == p.defaultBranch(ctx) {
+		return ""
+	}
+
+	return name
+}
+
+func (p ports) defaultBranch(ctx context.Context) string {
+	remote, err := system.Git(
+		ctx,
+		p.project.Worktree(),
+		"symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD",
+	)
+	if err != nil {
+		return ""
+	}
+
+	_, name, _ := strings.Cut(strings.TrimSpace(remote), "/")
+
+	return name
 }
 
 func New(project spider.Project) Snares {
@@ -94,8 +115,14 @@ func (s Snares) PreCommit(ctx context.Context) (PreCommitView, error) {
 	}, err
 }
 
-func (s Snares) CommitMessage(message string) CommitMessageView {
-	blocks := action.CommitMessage(s.ports.Settings(), message)
+func (s Snares) CommitMessage(
+	ctx context.Context,
+	message string,
+) CommitMessageView {
+	blocks := action.InvalidState(s.ports.Doctor(ctx))
+	if len(blocks) == 0 {
+		blocks = action.CommitMessage(s.ports.Settings(), message)
+	}
 
 	return CommitMessageView{Blocks: blockViews(blocks)}
 }

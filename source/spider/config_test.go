@@ -174,3 +174,24 @@ func TestPacksPayloadAddsTheSectionAndKeepsTheRest(t *testing.T) {
 		t.Errorf("config.yaml:\n%s", text)
 	}
 }
+
+func TestAPartialCommitSectionDoesNotWriteAZero(t *testing.T) {
+	project, _ := newProject(t)
+	next := spider.PacksConfig{
+		Enabled: []string{"core", "git"},
+		Commit:  spider.PacksCommit{Min: 30},
+	}
+
+	payload, err := project.PacksPayload(next)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Contains(string(payload), `"max"`) {
+		t.Errorf("payload = %s", payload)
+	}
+
+	save(t, project, payload)
+	_, findings := project.Packs()
+	requireNoFindings(t, findings)
+}

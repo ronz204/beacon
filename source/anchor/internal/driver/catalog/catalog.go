@@ -241,7 +241,10 @@ func (c Catalog) rules(
 		file := strings.TrimSuffix(entry.Name(), templateSuffix)
 		named, isRule := strings.CutSuffix(file, ruleSuffix)
 		name, variant, _ := strings.Cut(named, variantSeparator)
-		if entry.IsDir() || !isRule || !binding.fits(variant) {
+		if entry.IsDir() || !isRule {
+			continue
+		}
+		if !binding.fits(variant) {
 			continue
 		}
 

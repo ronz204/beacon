@@ -67,7 +67,7 @@ func commitMsg(printer *output.Printer) *cobra.Command {
 		Short: "Block a commit message that breaks the commit rule",
 		Args:  cobra.ExactArgs(1),
 		RunE: inProject(printer, func(
-			_ *cobra.Command,
+			command *cobra.Command,
 			args []string,
 			project spider.Project,
 		) (output.Result, *output.Failure) {
@@ -81,7 +81,10 @@ func commitMsg(printer *output.Printer) *cobra.Command {
 				}
 			}
 
-			view := snares.New(project).CommitMessage(string(message))
+			view := snares.New(project).CommitMessage(
+				command.Context(),
+				string(message),
+			)
 
 			return snareResult(view, view.Blocks, nil, "commit-msg: ok"), nil
 		}),

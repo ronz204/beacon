@@ -218,3 +218,14 @@ func TestParseAddedKeepsThePathAndTheLineNumber(t *testing.T) {
 		t.Errorf("added = %+v", got)
 	}
 }
+
+func TestAMinimumAboveTheDefaultMaximumStaysPossible(t *testing.T) {
+	settings := gitOn()
+	settings.CommitMin = 60
+	subject := "feat(anchor): add the rules of the stack for every pack " +
+		"and its agents"
+
+	if got := problemsOf(settings, subject); len(got) != 0 {
+		t.Errorf("subject of %d characters: %v", len(subject), got)
+	}
+}

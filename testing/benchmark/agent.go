@@ -3,6 +3,7 @@ package benchmark
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -86,8 +87,9 @@ func (c ClaudeCode) Run(
 		"PATH="+c.extraPath+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
 
-	if err := command.Run(); err != nil && stdout.Len() == 0 {
-		return nil, fmt.Errorf("claude: %w", err)
+	err := command.Run()
+	if ctx.Err() != nil || (err != nil && stdout.Len() == 0) {
+		return nil, fmt.Errorf("claude: %w", errors.Join(err, ctx.Err()))
 	}
 
 	return io.NopCloser(&stdout), nil

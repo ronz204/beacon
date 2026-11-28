@@ -285,8 +285,8 @@ type PacksLanguage struct {
 }
 
 type PacksCommit struct {
-	Min int `json:"min"`
-	Max int `json:"max"`
+	Min int `json:"min,omitempty"`
+	Max int `json:"max,omitempty"`
 }
 
 type PacksConfig struct {

@@ -11,6 +11,7 @@ import (
 const (
 	defaultCommitMin = 40
 	defaultCommitMax = 50
+	commitWindow     = 10
 )
 
 var (
