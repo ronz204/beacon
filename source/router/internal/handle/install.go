@@ -25,7 +25,7 @@ var skipParts = []string{skipHooks, skipReinject, skipPrecommit}
 
 func Install(printer *output.Printer) *cobra.Command {
 	var preview, uninstall, approve bool
-	var skip, packs []string
+	var skip []string
 	var ci string
 
 	command := &cobra.Command{
@@ -36,7 +36,7 @@ func Install(printer *output.Printer) *cobra.Command {
 			command *cobra.Command,
 			_ []string,
 		) (output.Result, *output.Failure) {
-			options, failure := installOptions(preview, skip, packs, ci)
+			options, failure := installOptions(preview, skip, ci)
 			if failure != nil {
 				return output.Result{}, failure
 			}
@@ -53,18 +53,16 @@ func Install(printer *output.Printer) *cobra.Command {
 
 			project, inProject := foundProject()
 			saving := inProject && !uninstall
-			outcome := packsOutcome{}
+			outcome := catalogOutcome{}
 
 			if saving {
-				options, outcome, failure = resolvePacks(
+				options, outcome, failure = resolveCatalog(
 					command.Context(),
 					project,
 					tool,
 					options,
 					approve,
 				)
-			} else {
-				options.Packs = orDefault(options.Packs)
 			}
 			if failure != nil {
 				return output.Result{}, failure
@@ -85,7 +83,7 @@ func Install(printer *output.Printer) *cobra.Command {
 				Recorded:    outcome.recorded,
 			}
 			if saving {
-				result.Packs = &outcome.config
+				result.Catalog = &outcome.config
 			}
 
 			return output.Result{
@@ -110,13 +108,7 @@ func Install(printer *output.Printer) *cobra.Command {
 		&approve,
 		"approve",
 		false,
-		"pass the person's yes to a change of the packs",
-	)
-	flags.StringSliceVar(
-		&packs,
-		"pack",
-		nil,
-		"packs of rules and skills to install (default core)",
+		"pass the person's yes to a change of the catalog",
 	)
 
 	return command
@@ -124,7 +116,7 @@ func Install(printer *output.Printer) *cobra.Command {
 
 func installOptions(
 	preview bool,
-	skip, packs []string,
+	skip []string,
 	ci string,
 ) (anchor.InstallOptions, *output.Failure) {
 	if ci != "" && ci != ciGithub {
@@ -143,7 +135,6 @@ func installOptions(
 		Reinject:   hooks && !slices.Contains(skip, skipReinject),
 		Precommit:  !slices.Contains(skip, skipPrecommit),
 		CI:         ci,
-		Packs:      packs,
 		SkipPieces: pieceNames(skip),
 	}, nil
 }
@@ -164,7 +155,7 @@ func installHint(view anchor.InstallView) string {
 
 func installLines(
 	view anchor.InstallView,
-	outcome packsOutcome,
+	outcome catalogOutcome,
 ) []string {
 	var lines []string
 
@@ -183,7 +174,7 @@ func installLines(
 		lines = append(lines, "nothing to change")
 	}
 
-	lines = append(lines, packsLines(view.Preview, outcome)...)
+	lines = append(lines, catalogLines(view.Preview, outcome)...)
 
 	for _, kept := range view.Kept {
 		lines = append(lines, fmt.Sprintf(

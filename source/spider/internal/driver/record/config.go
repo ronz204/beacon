@@ -44,7 +44,7 @@ type Config struct {
 	Limits   ConfigLimits
 	Review   map[string]memory.ReviewSpan
 	Runners  map[string]Runner
-	Packs    ConfigPacks
+	Catalog  ConfigCatalog
 	Approved kernel.Approval
 }
 
@@ -82,7 +82,7 @@ func decodeConfig(file string, data []byte) (Config, []error) {
 		Limits:   configLimits(f),
 		Review:   configReview(f),
 		Runners:  configRunners(f),
-		Packs:    configPacks(f),
+		Catalog:  configCatalog(f),
 		Approved: approval(f),
 	}
 

@@ -16,7 +16,6 @@ type PreCommitResult struct {
 
 type PreCommit struct {
 	Ports Ports
-	Rules RulePorts
 }
 
 func (p PreCommit) Run(ctx context.Context) (PreCommitResult, error) {
@@ -27,13 +26,6 @@ func (p PreCommit) Run(ctx context.Context) (PreCommitResult, error) {
 
 		return result, nil
 	}
-
-	blocks, err := p.rules(ctx)
-	if err != nil {
-		return result, err
-	}
-
-	result.Blocks = append(result.Blocks, blocks...)
 
 	if !p.Ports.HasHead(ctx) {
 		result.Warnings = append(result.Warnings, "no commit yet: nothing "+

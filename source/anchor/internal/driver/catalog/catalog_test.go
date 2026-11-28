@@ -13,19 +13,19 @@ import (
 
 func sample() fstest.MapFS {
 	return fstest.MapFS{
-		"core/rules/plain.md": {Data: []byte("---\n---\n# Plain\n")},
-		"core/rules/limit.md.tmpl": {
-			Data: []byte("---\n---\nmax {{.Commit.Max}}\n"),
+		"rules/plain.md": {Data: []byte("---\n---\n# Plain\n")},
+		"rules/limit.md.tmpl": {
+			Data: []byte("---\n---\nlanguage {{.Language.Code}}\n"),
 		},
-		"core/skills/alpha/SKILL.md": {Data: []byte("---\n---\n# Alpha\n")},
-		"git/rules/fancy.md":         {Data: []byte("---\n---\n# Fancy\n")},
+		"rules/notes.txt":       {Data: []byte("not a rule")},
+		"skills/alpha/SKILL.md": {Data: []byte("---\n---\n# Alpha\n")},
 	}
 }
 
 func names(pieces []agents.Piece) []string {
 	found := make([]string, 0, len(pieces))
 	for _, piece := range pieces {
-		found = append(found, piece.Pack+"/"+piece.Name)
+		found = append(found, string(piece.Kind)+"/"+piece.Name)
 	}
 
 	return found
@@ -42,16 +42,14 @@ func codeOf(t *testing.T, err error) action.InstallCode {
 	return failure.Code
 }
 
-func TestSelectReturnsOnlyThePacksAsked(t *testing.T) {
-	tool := catalog.New(sample())
-
-	pieces, err := tool.Select([]string{"core"}, nil, catalog.DefaultBinding())
+func TestEverythingReturnsTheRulesThenTheSkills(t *testing.T) {
+	pieces, err := catalog.New(sample()).Everything(catalog.DefaultBinding())
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	got := names(pieces)
-	want := []string{"core/limit", "core/plain", "core/alpha"}
+	want := []string{"rule/limit", "rule/plain", "skill/alpha"}
 	if len(got) != len(want) {
 		t.Fatalf("pieces = %v", got)
 	}
@@ -62,102 +60,64 @@ func TestSelectReturnsOnlyThePacksAsked(t *testing.T) {
 	}
 }
 
-func TestSelectRendersTemplatesWithTheBinding(t *testing.T) {
-	tool := catalog.New(sample())
+func TestTemplatesAreRenderedWithTheBinding(t *testing.T) {
+	binding := catalog.DefaultBinding()
+	binding.Language.Code = "es"
 
-	pieces, err := tool.Select([]string{"core"}, nil, catalog.DefaultBinding())
+	pieces, err := catalog.New(sample()).Everything(binding)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if pieces[0].Content != "---\n---\nmax 50\n" {
+	if pieces[0].Content != "---\n---\nlanguage es\n" {
 		t.Errorf("content = %q", pieces[0].Content)
-	}
-	rule, skill := pieces[0].Kind, pieces[2].Kind
-	if rule != agents.PieceRule || skill != agents.PieceSkill {
-		t.Errorf("kinds = %v, %v", rule, skill)
 	}
 }
 
-func TestSelectLeavesOutTheSkippedPieces(t *testing.T) {
-	tool := catalog.New(sample())
-
-	pieces, err := tool.Select(
-		[]string{"core", "git"},
-		[]string{"plain"},
-		catalog.DefaultBinding(),
+func TestSkippingAPieceLeavesItOut(t *testing.T) {
+	pieces, err := catalog.New(sample()).Select(
+		[]string{"plain"}, catalog.DefaultBinding(),
 	)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	for _, name := range names(pieces) {
-		if name == "core/plain" {
+		if name == "rule/plain" {
 			t.Errorf("plain was not skipped: %v", names(pieces))
 		}
 	}
-	if len(pieces) != 3 {
+	if len(pieces) != 2 {
 		t.Errorf("pieces = %v", names(pieces))
 	}
 }
 
-func TestSelectRejectsAnUnknownPackOrPiece(t *testing.T) {
-	tool := catalog.New(sample())
-
-	_, err := tool.Select([]string{"nope"}, nil, catalog.DefaultBinding())
-	if codeOf(t, err) != action.PackUnknown {
-		t.Errorf("pack: err = %v", err)
-	}
-
-	_, err = tool.Select(
-		[]string{"core"},
-		[]string{"nope"},
-		catalog.DefaultBinding(),
+func TestSkippingAnUnknownPieceIsRejected(t *testing.T) {
+	_, err := catalog.New(sample()).Select(
+		[]string{"nope"}, catalog.DefaultBinding(),
 	)
+
 	if codeOf(t, err) != action.PieceUnknown {
-		t.Errorf("piece: err = %v", err)
-	}
-}
-
-func TestSkippingAPieceOfAnotherPackIsAllowed(t *testing.T) {
-	tool := catalog.New(sample())
-
-	_, err := tool.Select(
-		[]string{"core"},
-		[]string{"fancy"},
-		catalog.DefaultBinding(),
-	)
-	if err != nil {
 		t.Errorf("err = %v", err)
-	}
-}
-
-func TestEverythingReturnsEveryPack(t *testing.T) {
-	tool := catalog.New(sample())
-
-	pieces, err := tool.Everything(catalog.DefaultBinding())
-	if err != nil || len(pieces) != 4 {
-		t.Errorf("pieces = %v, err %v", names(pieces), err)
 	}
 }
 
 func TestATemplateWithAnUnknownKeyIsAnAssetFailure(t *testing.T) {
 	source := fstest.MapFS{
-		"core/rules/broken.md.tmpl": {Data: []byte("---\n---\n{{.Nope}}\n")},
+		"rules/broken.md.tmpl": {Data: []byte("---\n---\n{{.Nope}}\n")},
 	}
-	tool := catalog.New(source)
 
-	_, err := tool.Everything(catalog.DefaultBinding())
-	if codeOf(t, err) != action.PackAssetInvalid {
+	_, err := catalog.New(source).Everything(catalog.DefaultBinding())
+	if codeOf(t, err) != action.AssetInvalid {
 		t.Errorf("err = %v", err)
 	}
 }
 
 func TestRenderedPiecesAlwaysUseLineFeeds(t *testing.T) {
 	source := fstest.MapFS{
-		"core/rules/plain.md": {Data: []byte("---\r\n---\r\n# Plain\r\n")},
-		"core/rules/limit.md.tmpl": {
-			Data: []byte("---\r\n---\r\nmax {{.Commit.Max}}\r\n"),
+		"rules/plain.md": {Data: []byte("---\r\n---\r\n# Plain\r\n")},
+		"rules/limit.md.tmpl": {
+			Data: []byte("---\r\n---\r\nlanguage {{.Language.Code}}\r\n"),
 		},
 	}
 
@@ -173,48 +133,10 @@ func TestRenderedPiecesAlwaysUseLineFeeds(t *testing.T) {
 	}
 }
 
-func stacked() fstest.MapFS {
-	return fstest.MapFS{
-		"core/rules/plain.md":     {Data: []byte("---\n---\n# Plain\n")},
-		"core/rules/shaped.go.md": {Data: []byte("---\n---\n# Shaped\n")},
-	}
-}
+func TestTheOldSkillsAreListedAsSuperseded(t *testing.T) {
+	old := catalog.New(sample()).Superseded()
 
-func TestAStackRuleIsChosenOnlyWithItsStack(t *testing.T) {
-	tool := catalog.New(stacked())
-
-	without, err := tool.Select([]string{"core"}, nil, catalog.DefaultBinding())
-	if err != nil {
-		t.Fatal(err)
-	}
-	with, err := tool.Select(
-		[]string{"core"},
-		nil,
-		catalog.DefaultBinding().ForStacks([]string{"go"}),
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if len(without) != 1 || len(with) != 2 {
-		t.Errorf("without %v, with %v", names(without), names(with))
-	}
-}
-
-func TestEverythingKeepsTheStackRulesSoTheyCanBeRetired(t *testing.T) {
-	pieces, err := catalog.New(stacked()).Everything(catalog.DefaultBinding())
-	if err != nil || len(pieces) != 2 {
-		t.Errorf("pieces = %v, err %v", names(pieces), err)
-	}
-}
-
-func TestASkippedStackRuleIsKnownWithoutItsStack(t *testing.T) {
-	_, err := catalog.New(stacked()).Select(
-		[]string{"core"},
-		[]string{"shaped"},
-		catalog.DefaultBinding(),
-	)
-	if err != nil {
-		t.Errorf("err = %v", err)
+	if len(old) != 3 || old[0].Name != "finish" {
+		t.Errorf("superseded = %v", names(old))
 	}
 }

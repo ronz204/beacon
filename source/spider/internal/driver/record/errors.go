@@ -30,7 +30,7 @@ const (
 	RecordStampTarget        RecordCode = "record_stamp_target"
 	RecordChanged            RecordCode = "record_changed"
 	RecordRunnerInvalid      RecordCode = "record_runner_invalid"
-	RecordPacksInvalid       RecordCode = "record_packs_invalid"
+	RecordCatalogInvalid     RecordCode = "record_catalog_invalid"
 )
 
 type RecordError = kernel.Error[RecordCode]
@@ -62,8 +62,8 @@ var recordErrors = kernel.ErrorCatalog[RecordCode]{
 	RecordStampTarget:        "approval names an element not in the record",
 	RecordChanged:            "the record changed; read it again",
 	RecordRunnerInvalid:      "give each runner a non-empty run list",
-	RecordPacksInvalid: "use lowercase names, positive numbers and a " +
-		"commit min that does not pass max",
+	RecordCatalogInvalid: "use six-letter piece names, two or three letter " +
+		"language codes and valid globs",
 }
 
 func failAt(code RecordCode, file string, line int) RecordError {

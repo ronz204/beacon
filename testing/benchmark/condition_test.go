@@ -23,7 +23,7 @@ func TestConditionsInstallWhatTheProtocolSays(t *testing.T) {
 		benchmark.ConditionGuide:      {true, 0, 0},
 		benchmark.ConditionFull:       {true, 2, 1},
 		benchmark.ConditionNoReinject: {true, 1, 0},
-		benchmark.ConditionPacks:      {true, 2, 1},
+		benchmark.ConditionCatalog:      {true, 2, 1},
 	}
 
 	for condition, want := range cases {
@@ -85,7 +85,7 @@ func installedPieces(t *testing.T, directory string) []string {
 	return found
 }
 
-func TestOnlyConditionEInstallsThePackPieces(t *testing.T) {
+func TestOnlyConditionEInstallsTheCatalogPieces(t *testing.T) {
 	beacon := beaconIn(t)
 
 	for _, condition := range benchmark.Conditions() {
@@ -98,7 +98,7 @@ func TestOnlyConditionEInstallsThePackPieces(t *testing.T) {
 		}
 
 		got := len(installedPieces(t, directory))
-		if (condition == benchmark.ConditionPacks) != (got > 0) {
+		if (condition == benchmark.ConditionCatalog) != (got > 0) {
 			t.Errorf("%s installed %d pieces", condition, got)
 		}
 	}
@@ -111,7 +111,7 @@ func TestAnAblationLeavesOutOnePieceOfConditionE(t *testing.T) {
 	chosen := task(t, "add-total")
 
 	if err := benchmark.Prepare(
-		full, chosen, benchmark.ConditionPacks, beacon,
+		full, chosen, benchmark.ConditionCatalog, beacon,
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +148,7 @@ func TestTheSignalTasksPointToTheirSkillOnlyWithThePacks(t *testing.T) {
 	for name, skill := range cases {
 		for _, condition := range []benchmark.Condition{
 			benchmark.ConditionFull,
-			benchmark.ConditionPacks,
+			benchmark.ConditionCatalog,
 		} {
 			directory := t.TempDir()
 			chosen := task(t, name)
@@ -165,7 +165,7 @@ func TestTheSignalTasksPointToTheirSkillOnlyWithThePacks(t *testing.T) {
 			}
 
 			pointed := strings.Contains(brief, skill)
-			if pointed != (condition == benchmark.ConditionPacks) {
+			if pointed != (condition == benchmark.ConditionCatalog) {
 				t.Errorf("%s %s: pointed = %v", name, condition, pointed)
 			}
 		}

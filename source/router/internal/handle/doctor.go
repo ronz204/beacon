@@ -28,7 +28,7 @@ func Doctor(printer *output.Printer) *cobra.Command {
 		) (output.Result, *output.Failure) {
 			ctx := command.Context()
 			findings := project.Doctor(ctx)
-			findings = append(findings, packFindings(ctx, project)...)
+			findings = append(findings, catalogFindings(ctx, project)...)
 			details := doctorDetails{Findings: findings}
 
 			if len(errorFindings(findings)) > 0 {

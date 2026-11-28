@@ -14,9 +14,7 @@ This governs how code treats data and secrets that cross a trust boundary. It is
 - Input from a person, file, network or another process is validated where it enters, against what is valid and not against a list of what is bad.
 - Queries, shell commands and paths are built with parameters or argument lists, never by joining strings with input. A path that comes from input is resolved and checked to stay inside its base folder.
 - An error shown to a person says what failed, never paths, queries or stack traces.
-{{if .Uses "ts"}}- In TypeScript, `eval`, `new Function` and assigning input to `innerHTML` never appear.
-{{end}}{{if .Uses "py"}}- In Python, `eval`, `exec`, `pickle` on outside data and `shell=True` never appear.
-{{end}}
+
 ## Secrets
 
 - Credentials, tokens and keys never appear in source, tests, fixtures, logs or commit messages. They come from the environment or a secret store.

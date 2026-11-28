@@ -170,68 +170,65 @@ func TestLoadConfigReportsMissingFile(t *testing.T) {
 	}
 }
 
-const packsConfig = `schema: 1
-packs:
-  enabled: [core, git]
+const catalogConfig = `schema: 1
+catalog:
   skip: [refute]
-  stacks: [go]
   language:
     code: en
     ui: es
-  commit:
-    min: 40
-    max: 50
+  paths:
+    code: ["src/**"]
+    tests: ["tests/**"]
+    manifests: [package.json]
 `
 
-func TestLoadConfigReadsThePacksSection(t *testing.T) {
-	config, failures := storeWithConfig(t, packsConfig).LoadConfig()
+func TestLoadConfigReadsTheCatalogSection(t *testing.T) {
+	config, failures := storeWithConfig(t, catalogConfig).LoadConfig()
 
 	if failures != nil {
 		t.Fatalf("failures = %v", failures)
 	}
 
-	packs := config.Packs
-	if !packs.Present || len(packs.Enabled) != 2 || packs.Skip[0] != "refute" {
-		t.Fatalf("packs = %+v", packs)
+	catalog := config.Catalog
+	if !catalog.Present || catalog.Skip[0] != "refute" {
+		t.Fatalf("catalog = %+v", catalog)
 	}
-	if packs.Stacks[0] != "go" || packs.Language.UI != "es" {
-		t.Fatalf("packs = %+v", packs)
+	if catalog.Language.UI != "es" || catalog.Language.Code != "en" {
+		t.Fatalf("catalog = %+v", catalog)
 	}
-	if packs.Commit.Min != 40 || packs.Commit.Max != 50 {
-		t.Fatalf("commit = %+v", packs.Commit)
+	if catalog.Paths.Code[0] != "src/**" ||
+		catalog.Paths.Manifests[0] != "package.json" {
+		t.Fatalf("paths = %+v", catalog.Paths)
 	}
 }
 
-func TestLoadConfigWithoutPacksIsNotPresent(t *testing.T) {
+func TestLoadConfigWithoutTheCatalogIsNotPresent(t *testing.T) {
 	config, failures := storeWithConfig(t, "schema: 1\n").LoadConfig()
 
-	if failures != nil || config.Packs.Present {
-		t.Fatalf("packs = %+v, failures = %v", config.Packs, failures)
+	if failures != nil || config.Catalog.Present {
+		t.Fatalf("packs = %+v, failures = %v", config.Catalog, failures)
 	}
 }
 
-func TestLoadConfigRejectsInvalidPacks(t *testing.T) {
+func TestLoadConfigRejectsAnInvalidCatalog(t *testing.T) {
 	cases := []struct {
 		name string
 		text string
 		code record.RecordCode
 	}{
-		{"pack name", "schema: 1\npacks: {enabled: [Core]}\n", packsInvalid},
-		{"piece name", "schema: 1\npacks: {skip: [refute1]}\n", packsInvalid},
-		{"stack name", "schema: 1\npacks: {stacks: [Go]}\n", packsInvalid},
+		{"piece name", "schema: 1\ncatalog: {skip: [refute1]}\n", packsInvalid},
 		{
 			"language",
-			"schema: 1\npacks: {language: {code: EN}}\n",
+			"schema: 1\ncatalog: {language: {code: EN}}\n",
 			packsInvalid,
 		},
-		{"commit zero", "schema: 1\npacks: {commit: {min: 0}}\n", packsField},
 		{
-			"commit inverted",
-			"schema: 1\npacks: {commit: {min: 60, max: 50}}\n",
+			"glob",
+			"schema: 1\ncatalog: {paths: {code: [\"!src\"]}}\n",
 			packsInvalid,
 		},
-		{"not a mapping", "schema: 1\npacks: 3\n", packsField},
-		{"list not a list", "schema: 1\npacks: {enabled: core}\n", packsField},
+		{"not a mapping", "schema: 1\ncatalog: 3\n", packsField},
+		{"list not a list", "schema: 1\ncatalog: {skip: refute}\n", packsField},
 	}
 
 	for _, c := range cases {
@@ -246,15 +243,15 @@ func TestLoadConfigRejectsInvalidPacks(t *testing.T) {
 }
 
 const (
-	packsInvalid = record.RecordPacksInvalid
+	packsInvalid = record.RecordCatalogInvalid
 	packsField   = record.RecordFieldType
 )
 
-func TestFormatConfigPutsThePacksSectionInOrder(t *testing.T) {
-	input := "packs:\n  commit: {max: 50, min: 40}\n  stacks: [go]\n" +
-		"  enabled: [core]\nschema: 1\nrunners: {}\n"
-	want := "schema: 1\nrunners: {}\npacks:\n  enabled: [core]\n" +
-		"  stacks: [go]\n  commit:\n    min: 40\n    max: 50\n"
+func TestFormatConfigPutsTheCatalogSectionInOrder(t *testing.T) {
+	input := "catalog:\n  paths: {tests: [\"t/**\"], code: [\"c/**\"]}\n" +
+		"  skip: [refute]\nschema: 1\nrunners: {}\n"
+	want := "schema: 1\nrunners: {}\ncatalog:\n  skip: [refute]\n" +
+		"  paths:\n    code: [\"c/**\"]\n    tests: [\"t/**\"]\n"
 
 	got, err := record.FormatConfig("config.yaml", []byte(input))
 	if err != nil {

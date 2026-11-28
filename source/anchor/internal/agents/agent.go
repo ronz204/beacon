@@ -26,7 +26,6 @@ const (
 	PartHooks      Part = "hooks"
 	PartReinject   Part = "reinject"
 	PartPrecommit  Part = "precommit"
-	PartCommitMsg  Part = "commitmsg"
 	PartCI         Part = "ci"
 	PartRule       Part = "rule"
 	PartSkill      Part = "skill"
@@ -40,10 +39,8 @@ const (
 )
 
 type Piece struct {
-	Pack    string
 	Kind    PieceKind
 	Name    string
-	Variant string
 	Content string
 }
 

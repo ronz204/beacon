@@ -12,19 +12,18 @@ import (
 )
 
 const (
-	defaultPack     = "core"
 	defaultLanguage = "en"
-	packsFile       = ".beacon/config.yaml"
+	catalogFile     = ".beacon/config.yaml"
 )
 
 type installResult struct {
 	anchor.InstallView
-	Packs    *spider.PacksConfig `json:"packs,omitempty"`
-	Recorded bool                `json:"recorded"`
+	Catalog  *spider.CatalogConfig `json:"catalog,omitempty"`
+	Recorded bool                  `json:"recorded"`
 }
 
-type packsOutcome struct {
-	config   spider.PacksConfig
+type catalogOutcome struct {
+	config   spider.CatalogConfig
 	changed  bool
 	recorded bool
 }
@@ -40,51 +39,46 @@ func foundProject() (spider.Project, bool) {
 	return project, err == nil
 }
 
-func resolvePacks(
+func resolveCatalog(
 	ctx context.Context,
 	project spider.Project,
 	tool anchor.Anchor,
 	options anchor.InstallOptions,
 	approve bool,
-) (anchor.InstallOptions, packsOutcome, *output.Failure) {
-	current, findings := project.Packs()
+) (anchor.InstallOptions, catalogOutcome, *output.Failure) {
+	current, findings := project.Catalog()
 	if failure := stateFailure(findings); failure != nil {
-		return options, packsOutcome{}, failure
+		return options, catalogOutcome{}, failure
 	}
 
-	scanned, err := project.Scan()
-	if err != nil {
-		return options, packsOutcome{}, errorFailure(err)
-	}
-
-	desired := desiredPacks(current, scanned.Stacks, options)
+	desired := desiredCatalog(current, options)
 	resolved := optionsFor(options, desired)
 
 	if err := tool.Validate(resolved); err != nil {
-		return options, packsOutcome{}, errorFailure(err)
+		return options, catalogOutcome{}, errorFailure(err)
 	}
 
-	outcome := packsOutcome{
+	outcome := catalogOutcome{
 		config:  desired,
-		changed: !samePacks(current, desired),
+		changed: !sameCatalog(current, desired),
 	}
 	if !outcome.changed || options.Preview {
 		return resolved, outcome, nil
 	}
 
-	failure := recordPacks(ctx, project, desired, approve)
+	failure := recordCatalog(ctx, project, desired, approve)
 	outcome.recorded = failure == nil
 
 	return resolved, outcome, failure
 }
 
-func recordPacks(
+func recordCatalog(
 	ctx context.Context,
 	project spider.Project,
-	desired spider.PacksConfig,
+	desired spider.CatalogConfig,
 	approve bool,
 ) *output.Failure {
-	payload, err := project.PacksPayload(desired)
+	payload, err := project.CatalogPayload(desired)
 	if err != nil {
 		return errorFailure(err)
 	}
@@ -103,32 +97,19 @@ func recordPacks(
 	return nil
 }
 
-func desiredPacks(
-	current spider.PacksConfig,
-	stacks []string,
+func desiredCatalog(
+	current spider.CatalogConfig,
 	options anchor.InstallOptions,
-) spider.PacksConfig {
+) spider.CatalogConfig {
 	desired := current
 	desired.Present = true
-	desired.Enabled = union(orDefault(current.Enabled), options.Packs)
 	desired.Skip = union(current.Skip, options.SkipPieces)
 
-	if len(desired.Stacks) == 0 && len(stacks) > 0 {
-		desired.Stacks = stacks
-	}
 	if desired.Language.Code == "" {
 		desired.Language.Code = defaultLanguage
 	}
 
 	return desired
-}
-
-func orDefault(packs []string) []string {
-	if len(packs) == 0 {
-		return []string{defaultPack}
-	}
-
-	return packs
 }
 
 func union(base, extra []string) []string {
@@ -143,44 +124,42 @@ func union(base, extra []string) []string {
 	return merged
 }
 
-func samePacks(a, b spider.PacksConfig) bool {
+func sameCatalog(a, b spider.CatalogConfig) bool {
 	if a.Present != b.Present || a.Language != b.Language {
 		return false
 	}
-	if a.Commit != b.Commit {
-		return false
-	}
-	if !slices.Equal(a.Enabled, b.Enabled) {
+	if !slices.Equal(a.Skip, b.Skip) {
 		return false
 	}
 
-	return slices.Equal(a.Skip, b.Skip) && slices.Equal(a.Stacks, b.Stacks)
+	return slices.Equal(a.Paths.Code, b.Paths.Code) &&
+		slices.Equal(a.Paths.Tests, b.Paths.Tests) &&
+		slices.Equal(a.Paths.Manifests, b.Paths.Manifests)
 }
 
 func optionsFor(
 	options anchor.InstallOptions,
-	packs spider.PacksConfig,
+	catalog spider.CatalogConfig,
 ) anchor.InstallOptions {
-	options.Packs = packs.Enabled
-	options.SkipPieces = packs.Skip
+	options.SkipPieces = catalog.Skip
 	options.Reconcile = true
-	options.Binding = anchor.PackBinding{
-		Language:  packs.Language.Code,
-		UI:        packs.Language.UI,
-		CommitMin: packs.Commit.Min,
-		CommitMax: packs.Commit.Max,
-		Stacks:    packs.Stacks,
+	options.Binding = anchor.CatalogBinding{
+		Language:  catalog.Language.Code,
+		UI:        catalog.Language.UI,
+		Code:      catalog.Paths.Code,
+		Tests:     catalog.Paths.Tests,
+		Manifests: catalog.Paths.Manifests,
 	}
 
 	return options
 }
 
-func packsLines(preview bool, outcome packsOutcome) []string {
+func catalogLines(preview bool, outcome catalogOutcome) []string {
 	switch {
 	case outcome.recorded:
-		return []string{"recorded packs in " + packsFile}
+		return []string{"recorded catalog in " + catalogFile}
 	case preview && outcome.changed:
-		return []string{"would record packs in " + packsFile}
+		return []string{"would record catalog in " + catalogFile}
 	}
 
 	return nil

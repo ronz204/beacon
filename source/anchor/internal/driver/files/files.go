@@ -64,10 +64,6 @@ func (r Repo) HookPath() string {
 	return r.display(r.hook)
 }
 
-func (r Repo) SiblingHook(name string) string {
-	return r.display(filepath.Join(filepath.Dir(r.hook), name))
-}
-
 func (r Repo) display(target string) string {
 	relative, err := filepath.Rel(r.root, target)
 	if err == nil && filepath.IsLocal(relative) {

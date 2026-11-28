@@ -8,8 +8,8 @@ const (
 	skillFile   = "/SKILL.md"
 )
 
-func place(piece agents.Piece, spread bool) (agents.Placement, bool) {
-	name := agents.PieceName(piece, spread)
+func place(piece agents.Piece) (agents.Placement, bool) {
+	name := agents.PieceName(piece)
 
 	if piece.Kind == agents.PieceSkill {
 		return agents.Placement{

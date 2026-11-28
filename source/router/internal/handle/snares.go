@@ -2,7 +2,6 @@ package handle
 
 import (
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/ronz204/beacon/source/router/internal/output"
@@ -13,15 +12,12 @@ import (
 )
 
 const (
-	scopeCode         = "scope_invalid"
-	scopeMessage      = "--scope accepts only all or touched"
-	scopeHint         = "use --scope all or --scope touched"
-	messageUnreadable = "the commit message file could not be read"
-	messageCode       = "message_unreadable"
-	messageHint       = "git passes the message file as the first argument"
-	commentCode       = "comment_unwritable"
-	commentMessage    = "the comment file could not be written"
-	commentHint       = "pass a --comment path in a folder that exists and " +
+	scopeCode      = "scope_invalid"
+	scopeMessage   = "--scope accepts only all or touched"
+	scopeHint      = "use --scope all or --scope touched"
+	commentCode    = "comment_unwritable"
+	commentMessage = "the comment file could not be written"
+	commentHint    = "pass a --comment path in a folder that exists and " +
 		"that you can write to"
 )
 
@@ -31,7 +27,7 @@ func Snares(printer *output.Printer) *cobra.Command {
 		Short: "Run the checks that do not depend on the agent",
 		Args:  cobra.NoArgs,
 	}
-	command.AddCommand(preCommit(printer), commitMsg(printer), ci(printer))
+	command.AddCommand(preCommit(printer), ci(printer))
 
 	return command
 }
@@ -57,36 +53,6 @@ func preCommit(printer *output.Printer) *cobra.Command {
 			}
 
 			return preCommitResult(view), nil
-		}),
-	}
-}
-
-func commitMsg(printer *output.Printer) *cobra.Command {
-	return &cobra.Command{
-		Use:   "commit-msg <file>",
-		Short: "Block a commit message that breaks the commit rule",
-		Args:  cobra.ExactArgs(1),
-		RunE: inProject(printer, func(
-			command *cobra.Command,
-			args []string,
-			project spider.Project,
-		) (output.Result, *output.Failure) {
-			message, err := os.ReadFile(args[0])
-			if err != nil {
-				return output.Result{}, &output.Failure{
-					Code:    messageCode,
-					Message: messageUnreadable,
-					Hint:    messageHint,
-					Lines:   []string{err.Error()},
-				}
-			}
-
-			view := snares.New(project).CommitMessage(
-				command.Context(),
-				string(message),
-			)
-
-			return snareResult(view, view.Blocks, nil, "commit-msg: ok"), nil
 		}),
 	}
 }

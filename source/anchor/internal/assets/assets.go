@@ -11,5 +11,5 @@ var Attributes string
 //go:embed beacon.yml
 var Workflow string
 
-//go:embed packs
-var Packs embed.FS
+//go:embed common
+var Common embed.FS

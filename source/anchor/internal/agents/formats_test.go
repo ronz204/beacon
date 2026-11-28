@@ -17,9 +17,9 @@ const (
 
 func options() agents.Options {
 	return agents.Options{Pieces: []agents.Piece{
-		{Pack: "core", Kind: agents.PieceRule, Name: "format", Content: scoped},
-		{Pack: "git", Kind: agents.PieceRule, Name: "branch", Content: always},
-		{Pack: "core", Kind: agents.PieceSkill, Name: "locate", Content: skill},
+		{Kind: agents.PieceRule, Name: "format", Content: scoped},
+		{Kind: agents.PieceRule, Name: "branch", Content: always},
+		{Kind: agents.PieceSkill, Name: "locate", Content: skill},
 	}}
 }
 
@@ -54,27 +54,6 @@ func TestCursorGetsRulesAsMdcWithGlobsOrAlwaysApply(t *testing.T) {
 	if !strings.Contains(branch.Content, "alwaysApply: true\n") ||
 		strings.Contains(branch.Content, "globs:") {
 		t.Errorf("branch = %q", branch.Content)
-	}
-}
-
-func TestTwoLanguagesGetTheSuffixInTheCursorFolder(t *testing.T) {
-	pieces := []agents.Piece{
-		{Name: "format", Variant: "go", Kind: agents.PieceRule,
-			Content: scoped},
-		{Name: "format", Variant: "py", Kind: agents.PieceRule,
-			Content: scoped},
-	}
-
-	contribution, err := cursor.Agent{}.Contribute(
-		agents.Options{Pieces: pieces},
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	got := contribution.Files
-	if len(got) != 2 || got[0].Path != ".cursor/rules/beacon-format-go.mdc" {
-		t.Errorf("files = %+v", got)
 	}
 }
 

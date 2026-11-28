@@ -18,14 +18,14 @@ const (
 	runInstallCause = "run beacon install"
 )
 
-var packParts = []string{"rule", "skill"}
+var catalogParts = []string{"rule", "skill"}
 
-func packFindings(
+func catalogFindings(
 	ctx context.Context,
 	project spider.Project,
 ) []spider.Finding {
-	packs, findings := project.Packs()
-	if len(findings) > 0 || !packs.Present {
+	catalog, findings := project.Catalog()
+	if len(findings) > 0 || !catalog.Present {
 		return nil
 	}
 
@@ -34,16 +34,16 @@ func packFindings(
 		return nil
 	}
 
-	options := optionsFor(anchor.InstallOptions{Preview: true}, packs)
+	options := optionsFor(anchor.InstallOptions{Preview: true}, catalog)
 
 	view, err := tool.Install(ctx, options)
 	if err != nil {
-		return []spider.Finding{unknownPackFinding(err)}
+		return []spider.Finding{unknownPieceFinding(err)}
 	}
 
 	var found []spider.Finding
 	for _, change := range view.Changes {
-		if !isPackPart(change.Parts) {
+		if !isCatalogPart(change.Parts) {
 			continue
 		}
 
@@ -56,7 +56,7 @@ func packFindings(
 		})
 	}
 	for _, kept := range view.Kept {
-		if slices.Contains(packParts, kept.Part) {
+		if slices.Contains(catalogParts, kept.Part) {
 			found = append(found, keptFinding(kept))
 		}
 	}
@@ -64,14 +64,14 @@ func packFindings(
 	return found
 }
 
-func unknownPackFinding(err error) spider.Finding {
+func unknownPieceFinding(err error) spider.Finding {
 	view := kernel.DescribeFailure(err)
 
 	return spider.Finding{
 		Severity: spider.FindingError,
 		Code:     view.Code,
 		Message:  view.Message,
-		File:     packsFile,
+		File:     catalogFile,
 	}
 }
 
@@ -79,14 +79,14 @@ func keptFinding(kept anchor.KeptView) spider.Finding {
 	return spider.Finding{
 		Severity: warning,
 		Code:     pieceEdited,
-		Message:  "pack piece was edited by hand; install leaves it as it is",
+		Message:  "catalog piece was edited by hand; install leaves it as it is",
 		File:     kept.Path,
 	}
 }
 
-func isPackPart(parts []string) bool {
+func isCatalogPart(parts []string) bool {
 	return slices.ContainsFunc(parts, func(part string) bool {
-		return slices.Contains(packParts, part)
+		return slices.Contains(catalogParts, part)
 	})
 }
 
@@ -104,10 +104,10 @@ func changeCode(action string) string {
 func changeMessage(action string) string {
 	switch action {
 	case "create":
-		return "pack piece is not installed"
+		return "catalog piece is not installed"
 	case "delete":
-		return "installed pack piece is no longer selected"
+		return "installed catalog piece is no longer selected"
 	default:
-		return "installed pack piece differs from the current packs"
+		return "installed catalog piece differs from the current catalog"
 	}
 }

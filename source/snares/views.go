@@ -38,7 +38,3 @@ type PreCommitView struct {
 	Warnings []string    `json:"warnings"`
 	Checked  []string    `json:"checked"`
 }
-
-type CommitMessageView struct {
-	Blocks []BlockView `json:"blocks"`
-}

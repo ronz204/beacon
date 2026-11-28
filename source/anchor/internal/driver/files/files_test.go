@@ -154,13 +154,13 @@ func TestRemovingARuleFileKeepsItsFolder(t *testing.T) {
 	}
 }
 
-func TestASiblingHookIsWrittenAsAHookAndBackedUpByItsOwnName(t *testing.T) {
+func TestTheHookIsWrittenExecutableAndBackedUpAsAHook(t *testing.T) {
 	ctx := context.Background()
 	repo, directory := newRepo(t)
 
-	sibling := repo.SiblingHook("commit-msg")
-	if sibling != ".git/hooks/commit-msg" {
-		t.Fatalf("sibling = %q", sibling)
+	sibling := repo.HookPath()
+	if sibling != ".git/hooks/pre-commit" {
+		t.Fatalf("hook = %q", sibling)
 	}
 
 	if err := repo.Write(ctx, sibling, "#!/bin/sh\n"); err != nil {
@@ -170,7 +170,7 @@ func TestASiblingHookIsWrittenAsAHookAndBackedUpByItsOwnName(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	written := filepath.Join(directory, ".git", "hooks", "commit-msg")
+	written := filepath.Join(directory, ".git", "hooks", "pre-commit")
 	info, err := os.Stat(written)
 	if err != nil || info.Mode()&0o100 == 0 && !isWindows() {
 		t.Errorf("hook mode = %v, err %v", info, err)

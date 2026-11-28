@@ -99,15 +99,15 @@ func TestCIBlocksALevelThreeChangeWithoutAYes(t *testing.T) {
 	}
 }
 
-func TestCIBlocksAPacksChangeWithoutAYes(t *testing.T) {
+func TestCIBlocksACatalogChangeWithoutAYes(t *testing.T) {
 	root := passingRepository(t)
 	openPullRequest(t, root)
 
 	config := filepath.Join(root, filepath.FromSlash(configPath))
 	text := utilities.ReadFile(t, config)
-	packs := text + "packs:\n  enabled: [core]\n"
-	utilities.WriteFile(t, root, configPath, packs)
-	commitTracked(t, root, "choose the packs by hand")
+	changed := text + "catalog:\n  skip: [refute]\n"
+	utilities.WriteFile(t, root, configPath, changed)
+	commitTracked(t, root, "choose the catalog by hand")
 
 	result, data := runCI(t, root)
 

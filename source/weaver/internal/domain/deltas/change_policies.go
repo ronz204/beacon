@@ -31,12 +31,12 @@ func (f Finding) because(
 
 var goalTextFields = []string{"statement", "success"}
 
-var configGuardedFields = []string{"runners", "schema", "packs"}
+var configGuardedFields = []string{"runners", "schema", "catalog"}
 
 var configReasons = map[string]ChangeReason{
 	"runners": ReasonRunnersChanged,
 	"schema":  ReasonSchemaChanged,
-	"packs":   ReasonPacksChanged,
+	"catalog": ReasonCatalogChanged,
 }
 
 func NormalizeText(text string) string {

@@ -3,7 +3,6 @@ package catalog_test
 import (
 	"io/fs"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
@@ -19,18 +18,7 @@ const (
 	skillLimit = 90
 )
 
-var (
-	sixLetters  = regexp.MustCompile(`^[a-z]{6}$`)
-	longerRules = map[string]int{"domain": 75}
-	stackRules  = map[string]bool{
-		"format": true, "errors": true, "domain": true,
-	}
-	extensions = map[string][]string{
-		"go": {".go"},
-		"ts": {".ts", ".js"},
-		"py": {".py"},
-	}
-)
+var sixLetters = regexp.MustCompile(`^[a-z]{6}$`)
 
 func shipped(t *testing.T) []agents.Piece {
 	t.Helper()
@@ -41,7 +29,7 @@ func shipped(t *testing.T) []agents.Piece {
 func shippedWith(t *testing.T, binding catalog.Binding) []agents.Piece {
 	t.Helper()
 
-	source, err := fs.Sub(assets.Packs, "packs")
+	source, err := fs.Sub(assets.Common, "common")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,6 +40,15 @@ func shippedWith(t *testing.T, binding catalog.Binding) []agents.Piece {
 	}
 
 	return pieces
+}
+
+func withPaths() catalog.Binding {
+	binding := catalog.DefaultBinding()
+	binding.Code = []string{"src/**"}
+	binding.Tests = []string{"tests/**"}
+	binding.Manifests = []string{"package.json"}
+
+	return binding
 }
 
 func frontmatter(content string) string {
@@ -72,6 +69,36 @@ func frontmatter(content string) string {
 	return head
 }
 
+func pathsOf(t *testing.T, piece agents.Piece) []string {
+	t.Helper()
+
+	var head struct {
+		Paths []string `yaml:"paths"`
+	}
+	text := frontmatter(piece.Content)
+	if err := yaml.Unmarshal([]byte(text), &head); err != nil {
+		t.Fatalf("%s: %v", piece.Name, err)
+	}
+
+	return head.Paths
+}
+
+func TestTheCatalogShipsSevenRulesAndSevenSkills(t *testing.T) {
+	rules, skills := 0, 0
+
+	for _, piece := range shipped(t) {
+		if piece.Kind == agents.PieceSkill {
+			skills++
+		} else {
+			rules++
+		}
+	}
+
+	if rules != 7 || skills != 7 {
+		t.Errorf("rules = %d, skills = %d", rules, skills)
+	}
+}
+
 func TestEveryShippedPieceNameHasSixLetters(t *testing.T) {
 	for _, piece := range shipped(t) {
 		if !sixLetters.MatchString(piece.Name) {
@@ -85,9 +112,6 @@ func TestEveryShippedPieceStaysUnderItsLineLimit(t *testing.T) {
 		limit := ruleLimit
 		if piece.Kind == agents.PieceSkill {
 			limit = skillLimit
-		}
-		if longer, found := longerRules[piece.Name]; found {
-			limit = longer
 		}
 
 		lines := strings.Count(piece.Content, "\n")
@@ -115,21 +139,7 @@ func TestEveryShippedFrontmatterIsReadable(t *testing.T) {
 	}
 }
 
-func pathsOf(t *testing.T, piece agents.Piece) []string {
-	t.Helper()
-
-	var head struct {
-		Paths []string `yaml:"paths"`
-	}
-	text := frontmatter(piece.Content)
-	if err := yaml.Unmarshal([]byte(text), &head); err != nil {
-		t.Fatalf("%s: %v", piece.Name, err)
-	}
-
-	return head.Paths
-}
-
-func TestScopedRulesLoadOnlyOnTheirStackFiles(t *testing.T) {
+func TestTheScopedRulesLoadOnlyOnTheFilesThePersonGave(t *testing.T) {
 	scoped := map[string]bool{
 		"record": true,
 		"pledge": true,
@@ -138,50 +148,30 @@ func TestScopedRulesLoadOnlyOnTheirStackFiles(t *testing.T) {
 		"vendor": true,
 		"secure": true,
 	}
-	binding := catalog.DefaultBinding().ForStacks([]string{"go"})
 
-	for _, piece := range shippedWith(t, binding) {
+	for _, piece := range shippedWith(t, withPaths()) {
 		if piece.Kind != agents.PieceRule {
 			continue
 		}
 
 		got := pathsOf(t, piece)
-		scopedRule := scoped[piece.Name] || stackRules[piece.Name]
-		if scopedRule && len(got) == 0 {
-			t.Errorf("%s has no paths with a stack", piece.Name)
+		if scoped[piece.Name] && len(got) == 0 {
+			t.Errorf("%s has no paths with a binding", piece.Name)
 		}
-		if !scopedRule && len(got) != 0 {
+		if !scoped[piece.Name] && len(got) != 0 {
 			t.Errorf("%s must load always, has paths %v", piece.Name, got)
 		}
 	}
 }
 
-func TestWithoutAStackTheStackRulesLoadAlways(t *testing.T) {
+func TestWithoutPathsEveryRuleExceptRecordLoadsAlways(t *testing.T) {
 	for _, piece := range shipped(t) {
 		if piece.Name == "record" || piece.Kind != agents.PieceRule {
 			continue
 		}
-		if stackRules[piece.Name] {
-			continue
-		}
 
 		if got := pathsOf(t, piece); len(got) != 0 {
-			t.Errorf("%s has paths %v without a stack", piece.Name, got)
-		}
-	}
-}
-
-func TestCommitRuleCarriesTheConfiguredLimits(t *testing.T) {
-	binding := catalog.DefaultBinding()
-	binding.Commit = catalog.Commit{Min: 30, Max: 72}
-
-	for _, piece := range shippedWith(t, binding) {
-		if piece.Name != "commit" {
-			continue
-		}
-
-		if !strings.Contains(piece.Content, "between 30 and 72") {
-			t.Errorf("limits missing: %s", piece.Content)
+			t.Errorf("%s has paths %v without a binding", piece.Name, got)
 		}
 	}
 }
@@ -244,62 +234,4 @@ func TestOnlyTailorAndRefuteAreLeftToThePerson(t *testing.T) {
 			t.Errorf("%s disabled = %v", piece.Name, head.Disabled)
 		}
 	}
-}
-
-func TestEveryLanguageRuleIsScopedToItsOwnFiles(t *testing.T) {
-	for _, piece := range shipped(t) {
-		extension, bound := extensions[piece.Variant]
-		if !bound {
-			continue
-		}
-
-		for _, glob := range pathsOf(t, piece) {
-			if !reaches(glob, extension) &&
-				!strings.HasSuffix(glob, "/internal/domain/**") &&
-				!strings.HasSuffix(glob, "/kernel/**") {
-				t.Errorf("%s (%s) reaches %s", piece.Name, piece.Variant, glob)
-			}
-		}
-	}
-}
-
-func TestEveryLanguageHasTheSameStackRules(t *testing.T) {
-	found := map[string][]string{}
-	for _, piece := range shipped(t) {
-		if piece.Variant != "" {
-			found[piece.Variant] = append(found[piece.Variant], piece.Name)
-		}
-	}
-
-	for _, language := range []string{"go", "ts", "py"} {
-		if len(found[language]) != 3 {
-			t.Errorf("%s has %v", language, found[language])
-		}
-	}
-}
-
-func TestSecureNamesTheRisksOfTheLanguagesInUse(t *testing.T) {
-	binding := catalog.DefaultBinding().ForStacks([]string{"bun", "python"})
-
-	for _, piece := range shippedWith(t, binding) {
-		if piece.Name != "secure" {
-			continue
-		}
-
-		if !strings.Contains(piece.Content, "innerHTML") ||
-			!strings.Contains(piece.Content, "pickle") {
-			t.Errorf("language risks missing: %s", piece.Content)
-		}
-	}
-	for _, piece := range shipped(t) {
-		if piece.Name == "secure" && strings.Contains(piece.Content, "pickle") {
-			t.Errorf("python risks without python: %s", piece.Content)
-		}
-	}
-}
-
-func reaches(glob string, extensions []string) bool {
-	return slices.ContainsFunc(extensions, func(extension string) bool {
-		return strings.Contains(glob, extension)
-	})
 }

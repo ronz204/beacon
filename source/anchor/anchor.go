@@ -44,18 +44,13 @@ func New(ctx context.Context, directory string) (Anchor, error) {
 		return Anchor{}, err
 	}
 
-	message, err := git.ContributeCommitMessage(repo.SiblingHook("commit-msg"))
-	if err != nil {
-		return Anchor{}, err
-	}
-
 	version, pinned := buildVersion()
 	workflow, err := github.Contribute(version)
 	if err != nil {
 		return Anchor{}, err
 	}
 
-	packs, err := fs.Sub(assets.Packs, packsRoot)
+	source, err := fs.Sub(assets.Common, commonRoot)
 	if err != nil {
 		return Anchor{}, err
 	}
@@ -69,12 +64,11 @@ func New(ctx context.Context, directory string) (Anchor, error) {
 				claude.Agent{},
 				cursor.Agent{},
 			},
-			Git:    hook,
-			Commit: message,
-			CI:     map[string]agents.Contribution{github.Name: workflow},
+			Git: hook,
+			CI:  map[string]agents.Contribution{github.Name: workflow},
 		},
 		lookup:   exec.LookPath,
-		catalog:  catalog.New(packs),
+		catalog:  catalog.New(source),
 		hookPath: repo.HookPath(),
 		pinned:   pinned,
 	}, nil

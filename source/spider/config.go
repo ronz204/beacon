@@ -75,21 +75,19 @@ func (p Project) Config() (StoredRecord, error) {
 	}, nil
 }
 
-func (p Project) Packs() (PacksConfig, []Finding) {
+func (p Project) Catalog() (CatalogConfig, []Finding) {
 	config, failures := p.store.LoadConfig()
-	packs := config.Packs
+	catalog := config.Catalog
 
-	return PacksConfig{
-		Present:  packs.Present,
-		Enabled:  packs.Enabled,
-		Skip:     packs.Skip,
-		Stacks:   packs.Stacks,
-		Language: PacksLanguage(packs.Language),
-		Commit:   PacksCommit(packs.Commit),
+	return CatalogConfig{
+		Present:  catalog.Present,
+		Skip:     catalog.Skip,
+		Language: CatalogLanguage(catalog.Language),
+		Paths:    CatalogPaths(catalog.Paths),
 	}, p.findings(failures)
 }
 
-func (p Project) PacksPayload(next PacksConfig) ([]byte, error) {
+func (p Project) CatalogPayload(next CatalogConfig) ([]byte, error) {
 	stored, err := p.Config()
 	if err != nil {
 		return nil, err
@@ -103,7 +101,7 @@ func (p Project) PacksPayload(next PacksConfig) ([]byte, error) {
 		return nil, err
 	}
 
-	values["packs"] = next
+	values["catalog"] = next
 
 	return json.Marshal(map[string]any{
 		"type":   record.ConfigKind,

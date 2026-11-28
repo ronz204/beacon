@@ -28,13 +28,13 @@ func (Agent) Contribute(
 	return agents.Contribute(options, place)
 }
 
-func place(piece agents.Piece, spread bool) (agents.Placement, bool) {
+func place(piece agents.Piece) (agents.Placement, bool) {
 	if piece.Kind != agents.PieceRule {
 		return agents.Placement{}, false
 	}
 
 	return agents.Placement{
-		Path:    rulesFolder + agents.PieceName(piece, spread) + ".mdc",
+		Path:    rulesFolder + agents.PieceName(piece) + ".mdc",
 		Part:    agents.PartRule,
 		Content: frontmatter(agents.ScopeOf(piece.Content)),
 	}, true

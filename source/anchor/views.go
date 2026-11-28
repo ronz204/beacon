@@ -1,11 +1,11 @@
 package anchor
 
-type PackBinding struct {
+type CatalogBinding struct {
 	Language  string
 	UI        string
-	CommitMin int
-	CommitMax int
-	Stacks    []string
+	Code      []string
+	Tests     []string
+	Manifests []string
 }
 
 type InstallOptions struct {
@@ -14,9 +14,8 @@ type InstallOptions struct {
 	Reinject   bool
 	Precommit  bool
 	CI         string
-	Packs      []string
 	SkipPieces []string
-	Binding    PackBinding
+	Binding    CatalogBinding
 	Reconcile  bool
 }
 

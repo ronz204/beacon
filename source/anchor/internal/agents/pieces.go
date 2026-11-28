@@ -1,11 +1,11 @@
 package agents
 
 import (
-	"slices"
 	"strings"
 
-	"github.com/ronz204/beacon/source/anchor/internal/domain/blocks"
 	yaml "go.yaml.in/yaml/v4"
+
+	"github.com/ronz204/beacon/source/anchor/internal/domain/blocks"
 )
 
 const PiecePrefix = "beacon-"
@@ -16,23 +16,17 @@ type Placement struct {
 	Content string
 }
 
-type Placer func(piece Piece, spread bool) (Placement, bool)
+type Placer func(piece Piece) (Placement, bool)
 
-func PieceName(piece Piece, spread bool) string {
-	name := PiecePrefix + piece.Name
-	if spread {
-		name += "-" + piece.Variant
-	}
-
-	return name
+func PieceName(piece Piece) string {
+	return PiecePrefix + piece.Name
 }
 
 func PieceFiles(pieces []Piece, place Placer) ([]ManagedFile, error) {
 	files := make([]ManagedFile, 0, len(pieces))
-	spread := spreadNames(pieces)
 
 	for _, piece := range pieces {
-		placement, wanted := place(piece, spread[piece.Name])
+		placement, wanted := place(piece)
 		if !wanted {
 			continue
 		}
@@ -58,58 +52,12 @@ func Contribute(options Options, place Placer) (Contribution, error) {
 		return Contribution{}, err
 	}
 
-	retired, err := Leftovers(options, files, place)
-
-	return Contribution{Files: files, Retired: retired}, err
-}
-
-func spreadNames(pieces []Piece) map[string]bool {
-	seen := map[string]string{}
-	spread := map[string]bool{}
-
-	for _, piece := range pieces {
-		first, found := seen[piece.Name]
-		if found && first != piece.Variant {
-			spread[piece.Name] = true
-		}
-
-		seen[piece.Name] = piece.Variant
-	}
-
-	return spread
-}
-
-func Leftovers(
-	options Options,
-	written []ManagedFile,
-	place Placer,
-) ([]ManagedFile, error) {
 	retired, err := PieceFiles(options.Retired, place)
 	if err != nil {
-		return nil, err
+		return Contribution{}, err
 	}
 
-	for _, piece := range slices.Concat(options.Pieces, options.Retired) {
-		if piece.Variant == "" {
-			continue
-		}
-
-		for _, spread := range []bool{false, true} {
-			placement, wanted := place(piece, spread)
-			if wanted {
-				retired = append(retired, ManagedFile{
-					Path: placement.Path,
-					Part: placement.Part,
-				})
-			}
-		}
-	}
-
-	return slices.DeleteFunc(retired, func(file ManagedFile) bool {
-		return slices.ContainsFunc(written, func(other ManagedFile) bool {
-			return other.Path == file.Path
-		})
-	}), nil
+	return Contribution{Files: files, Retired: retired}, nil
 }
 
 type Scope struct {

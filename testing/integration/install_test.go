@@ -258,19 +258,6 @@ func TestInstallSkipsARuleByName(t *testing.T) {
 	}
 }
 
-func TestInstallRejectsAnUnknownPack(t *testing.T) {
-	root := newBareRepository(t)
-
-	result := utilities.Beacon(t, root, "install", "--json", "--pack", "nope")
-
-	if result.Code != 1 || !strings.Contains(result.Stdout, "pack_unknown") {
-		t.Errorf("exit %d: %s", result.Code, result.Stdout)
-	}
-	if present(root, "AGENTS.md") {
-		t.Error("a failed install wrote files")
-	}
-}
-
 func TestInstallKeepsARuleEditedByHand(t *testing.T) {
 	root := newBareRepository(t)
 	runInstall(t, root)
@@ -298,13 +285,13 @@ func configText(t *testing.T, root string) string {
 	return utilities.ReadFile(t, filepath.Join(root, configFile))
 }
 
-func TestInstallAsksForAYesBeforeRecordingThePacks(t *testing.T) {
+func TestInstallAsksForAYesBeforeRecordingTheCatalog(t *testing.T) {
 	root := utilities.NewRepository(t)
 	before := configText(t, root)
 
 	result := utilities.Beacon(t, root, "install", "--json")
 
-	if result.Code != 2 || !strings.Contains(result.Stdout, "packs_changed") {
+	if result.Code != 2 || !strings.Contains(result.Stdout, "catalog_changed") {
 		t.Fatalf("exit %d: %s", result.Code, result.Stdout)
 	}
 	if configText(t, root) != before {
@@ -315,19 +302,16 @@ func TestInstallAsksForAYesBeforeRecordingThePacks(t *testing.T) {
 	}
 }
 
-func TestInstallRecordsThePacksWithTheYesAndThenNeedsNone(t *testing.T) {
+func TestInstallRecordsTheCatalogWithTheYesAndThenNeedsNone(t *testing.T) {
 	root := utilities.NewRepository(t)
 
 	first := runInstall(t, root, "--approve")
 	text := configText(t, root)
 
-	section := "packs:\n  enabled: [core]\n"
+	section := "catalog:\n  language:\n    code: en\n"
 
 	if !first.Recorded || !strings.Contains(text, section) {
 		t.Errorf("recorded = %v, config:\n%s", first.Recorded, text)
-	}
-	if !strings.Contains(text, "language:\n    code: en\n") {
-		t.Errorf("config:\n%s", text)
 	}
 	if !present(root, recordRule) {
 		t.Error("the rule was not installed")
@@ -373,13 +357,13 @@ func TestSkipIsRecordedAndRetiresTheInstalledRule(t *testing.T) {
 	}
 }
 
-func TestInstallPreviewDoesNotRecordThePacks(t *testing.T) {
+func TestInstallPreviewDoesNotRecordTheCatalog(t *testing.T) {
 	root := utilities.NewRepository(t)
 	before := configText(t, root)
 
 	result := utilities.Beacon(t, root, "install", "--preview")
 
-	if !strings.Contains(result.Stdout, "would record packs in "+configFile) {
+	if !strings.Contains(result.Stdout, "would record catalog in "+configFile) {
 		t.Errorf("stdout:\n%s", result.Stdout)
 	}
 	if configText(t, root) != before || present(root, "AGENTS.md") {
@@ -387,160 +371,23 @@ func TestInstallPreviewDoesNotRecordThePacks(t *testing.T) {
 	}
 }
 
-func TestAnUnknownPackFailsBeforeTheConfigChanges(t *testing.T) {
-	root := utilities.NewRepository(t)
-	before := configText(t, root)
-
-	result := utilities.Beacon(
-		t, root, "install", "--json", "--approve", "--pack", "nope",
-	)
-
-	if result.Code != 1 || !strings.Contains(result.Stdout, "pack_unknown") {
-		t.Errorf("exit %d: %s", result.Code, result.Stdout)
-	}
-	if configText(t, root) != before {
-		t.Error("the config changed for an unknown pack")
-	}
-}
-
-func TestUninstallKeepsThePacksAndInstallBringsThemBack(t *testing.T) {
+func TestUninstallKeepsTheCatalogAndInstallBringsTheRulesBack(t *testing.T) {
 	root := utilities.NewRepository(t)
 	runInstall(t, root, "--approve")
 
 	runInstall(t, root, "--uninstall")
 
-	kept := strings.Contains(configText(t, root), "packs:")
+	kept := strings.Contains(configText(t, root), "catalog:")
 	left := present(root, recordRule)
 
 	if left || !kept {
-		t.Fatalf("rule left: %v, packs kept: %v", left, kept)
+		t.Fatalf("rule left: %v, catalog kept: %v", left, kept)
 	}
 
 	runInstall(t, root)
 
 	if !present(root, recordRule) {
 		t.Error("install did not bring the rule back")
-	}
-}
-
-func TestInstallRecordsTheStacksItDetects(t *testing.T) {
-	root := utilities.NewRepository(t)
-	utilities.WriteFile(t, root, "go.mod", "module sample\n")
-
-	runInstall(t, root, "--approve")
-
-	if !strings.Contains(configText(t, root), "stacks: [go]") {
-		t.Errorf("config:\n%s", configText(t, root))
-	}
-}
-
-func TestInstallScopesTheRulesToTheStackAndLeavesGitAlwaysOn(t *testing.T) {
-	root := utilities.NewRepository(t)
-	utilities.WriteFile(t, root, "go.mod", "module sample\n")
-
-	runInstall(t, root, "--approve", "--pack", "core", "--pack", "git")
-
-	frugal := utilities.ReadFile(
-		t, filepath.Join(root, ".claude/rules/beacon-frugal.md"),
-	)
-	commit := utilities.ReadFile(
-		t, filepath.Join(root, ".claude/rules/beacon-commit.md"),
-	)
-
-	if !strings.Contains(frugal, `- "**/*.go"`) {
-		t.Errorf("frugal is not scoped to Go:\n%s", frugal)
-	}
-	if strings.Contains(commit, "paths:") {
-		t.Errorf("commit must load always:\n%s", commit)
-	}
-	if !strings.Contains(commit, "between 40 and 50") {
-		t.Errorf("commit lost its limits:\n%s", commit)
-	}
-}
-
-func TestTheGoRulesNeedTheGoStackAndArchNeedsItsPack(t *testing.T) {
-	bare := newBareRepository(t)
-	runInstall(t, bare, "--approve", "--pack", "core", "--pack", "arch")
-
-	for _, name := range []string{"format", "errors", "domain"} {
-		if present(bare, ".claude/rules/beacon-"+name+".md") {
-			t.Errorf("%s installed without the go stack", name)
-		}
-	}
-
-	root := utilities.NewRepository(t)
-	utilities.WriteFile(t, root, "go.mod", "module sample\n")
-	runInstall(t, root, "--approve")
-
-	if !present(root, ".claude/rules/beacon-format.md") {
-		t.Error("format missing with the go stack")
-	}
-	if present(root, ".claude/rules/beacon-domain.md") {
-		t.Error("domain installed without the arch pack")
-	}
-
-	runInstall(t, root, "--approve", "--pack", "core", "--pack", "arch")
-
-	if !present(root, ".claude/rules/beacon-domain.md") {
-		t.Error("domain missing with the arch pack")
-	}
-}
-
-func TestTwoLanguagesGetOneRulePerLanguageWithASuffix(t *testing.T) {
-	root := utilities.NewRepository(t)
-	utilities.WriteFile(t, root, "go.mod", "module sample\n")
-	utilities.WriteFile(t, root, "pyproject.toml", "[project]\n")
-
-	runInstall(t, root, "--approve")
-
-	for _, name := range []string{"format-go", "format-py", "errors-go"} {
-		if !present(root, ".claude/rules/beacon-"+name+".md") {
-			t.Errorf("%s missing", name)
-		}
-	}
-	if present(root, ".claude/rules/beacon-format.md") {
-		t.Error("the plain name is left beside the suffixed ones")
-	}
-
-	runInstall(t, root, "--uninstall")
-
-	if present(root, ".claude/rules/beacon-format-go.md") {
-		t.Error("uninstall left a language rule")
-	}
-}
-
-func TestAddingALanguageRenamesTheRuleAndDroppingItBringsTheNameBack(
-	t *testing.T,
-) {
-	root := utilities.NewRepository(t)
-	utilities.WriteFile(t, root, "go.mod", "module sample\n")
-	runInstall(t, root, "--approve")
-
-	if !present(root, ".claude/rules/beacon-format.md") {
-		t.Fatal("one language must keep the plain name")
-	}
-
-	grown := strings.Replace(
-		configText(t, root), "stacks: [go]", "stacks: [go, python]", 1,
-	)
-	utilities.WriteFile(t, root, ".beacon/config.yaml", grown)
-	runInstall(t, root, "--approve")
-
-	if present(root, ".claude/rules/beacon-format.md") ||
-		!present(root, ".claude/rules/beacon-format-py.md") {
-		t.Error("the rule was not renamed per language")
-	}
-
-	shrunk := strings.Replace(
-		configText(t, root), "stacks: [go, python]", "stacks: [python]", 1,
-	)
-	utilities.WriteFile(t, root, ".beacon/config.yaml", shrunk)
-	runInstall(t, root, "--approve")
-
-	if !present(root, ".claude/rules/beacon-format.md") ||
-		present(root, ".claude/rules/beacon-format-go.md") ||
-		present(root, ".claude/rules/beacon-format-py.md") {
-		t.Error("the plain name did not come back")
 	}
 }
 
@@ -603,26 +450,3 @@ func TestNoInstalledSkillIsNamedLikeABeaconCommand(t *testing.T) {
 		t.Errorf("skills %d, commands %v", skills, commands)
 	}
 }
-
-func TestTheGitPackDeniesPushAndPullInTheSettings(t *testing.T) {
-	root := newBareRepository(t)
-
-	runInstall(t, root)
-	plain := utilities.ReadFile(t, filepath.Join(root, settingsFile))
-	if strings.Contains(plain, "git push") {
-		t.Errorf("core alone denied git:\n%s", plain)
-	}
-
-	runInstall(t, root, "--pack", "git")
-	settings := utilities.ReadFile(t, filepath.Join(root, settingsFile))
-	if !strings.Contains(settings, "Bash(git push *)") {
-		t.Errorf("git push is not denied:\n%s", settings)
-	}
-
-	runInstall(t, root, "--uninstall")
-	if present(root, settingsFile) {
-		t.Error("uninstall left the settings")
-	}
-}
-
-const settingsFile = ".claude/settings.json"

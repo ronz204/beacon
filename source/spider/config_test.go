@@ -135,63 +135,45 @@ func TestStateChangesSeeConfigAndBaselines(t *testing.T) {
 	}
 }
 
-func TestPacksAreAbsentUntilTheSectionIsWritten(t *testing.T) {
+func TestTheCatalogIsAbsentUntilTheSectionIsWritten(t *testing.T) {
 	project, _ := newProject(t)
 
-	packs, findings := project.Packs()
+	catalog, findings := project.Catalog()
 
 	requireNoFindings(t, findings)
-	if packs.Present {
-		t.Errorf("packs = %+v", packs)
+	if catalog.Present {
+		t.Errorf("catalog = %+v", catalog)
 	}
 }
 
-func TestPacksPayloadAddsTheSectionAndKeepsTheRest(t *testing.T) {
+func TestCatalogPayloadAddsTheSectionAndKeepsTheRest(t *testing.T) {
 	project, root := newProject(t)
-	next := spider.PacksConfig{
-		Enabled:  []string{"core", "git"},
-		Stacks:   []string{"go"},
-		Language: spider.PacksLanguage{Code: "en"},
+	next := spider.CatalogConfig{
+		Skip:     []string{"refute"},
+		Language: spider.CatalogLanguage{Code: "en"},
+		Paths:    spider.CatalogPaths{Code: []string{"src/**"}},
 	}
 
-	payload, err := project.PacksPayload(next)
+	payload, err := project.CatalogPayload(next)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	save(t, project, payload)
-	got, findings := project.Packs()
+	got, findings := project.Catalog()
 
 	requireNoFindings(t, findings)
-	if !got.Present || len(got.Enabled) != 2 || got.Language.Code != "en" {
-		t.Fatalf("packs = %+v", got)
+	if !got.Present || len(got.Skip) != 1 || got.Language.Code != "en" {
+		t.Fatalf("catalog = %+v", got)
+	}
+	if len(got.Paths.Code) != 1 || got.Paths.Code[0] != "src/**" {
+		t.Fatalf("paths = %+v", got.Paths)
 	}
 
 	text := readFile(t, root, configFile)
-	want := "packs:\n  enabled: [core, git]\n  stacks: [go]\n" +
-		"  language:\n    code: en\n"
+	want := "catalog:\n  skip: [refute]\n  language:\n    code: en\n" +
+		"  paths:\n    code: [\"src/**\"]\n"
 	if !strings.Contains(text, want) || !strings.Contains(text, "runners:") {
 		t.Errorf("config.yaml:\n%s", text)
 	}
-}
-
-func TestAPartialCommitSectionDoesNotWriteAZero(t *testing.T) {
-	project, _ := newProject(t)
-	next := spider.PacksConfig{
-		Enabled: []string{"core", "git"},
-		Commit:  spider.PacksCommit{Min: 30},
-	}
-
-	payload, err := project.PacksPayload(next)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if strings.Contains(string(payload), `"max"`) {
-		t.Errorf("payload = %s", payload)
-	}
-
-	save(t, project, payload)
-	_, findings := project.Packs()
-	requireNoFindings(t, findings)
 }

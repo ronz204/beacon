@@ -53,7 +53,7 @@ func TestPreviewReportsTheFilesAndWritesNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if len(view.Changes) != 4 || view.Changes[0].Action != "create" {
+	if len(view.Changes) < 4 || view.Changes[0].Action != "create" {
 		t.Fatalf("changes = %+v", view.Changes)
 	}
 	if exists(directory, "AGENTS.md") || exists(directory, ".gitattributes") {
@@ -111,7 +111,7 @@ func TestUninstallRestoresExistingFilesAndDeletesCreatedOnes(t *testing.T) {
 			t.Errorf("%s should have been deleted", created)
 		}
 	}
-	if !view.Uninstall || len(view.Changes) != 4 {
+	if !view.Uninstall || len(view.Changes) < 4 {
 		t.Errorf("view = %+v", view)
 	}
 }
@@ -241,7 +241,6 @@ func packOptions() anchor.InstallOptions {
 	return anchor.InstallOptions{
 		Hooks:    true,
 		Reinject: true,
-		Packs:    []string{"core"},
 	}
 }
 
@@ -389,14 +388,12 @@ func TestInstallSkipsAPieceByName(t *testing.T) {
 	}
 }
 
-func TestInstallRejectsAnUnknownPackOrPiece(t *testing.T) {
+func TestInstallRejectsAnUnknownPiece(t *testing.T) {
 	ctx := context.Background()
 	tool := newAnchor(t, newProject(t))
 
 	cases := map[action.InstallCode]anchor.InstallOptions{
-		action.PackUnknown: {Packs: []string{"nope"}},
 		action.PieceUnknown: {
-			Packs:      []string{"core"},
 			SkipPieces: []string{"x"},
 		},
 	}
@@ -482,10 +479,10 @@ func TestValidateRejectsWhatInstallWouldReject(t *testing.T) {
 	directory := newProject(t)
 	tool := newAnchor(t, directory)
 
-	err := tool.Validate(anchor.InstallOptions{Packs: []string{"nope"}})
+	err := tool.Validate(anchor.InstallOptions{SkipPieces: []string{"nope"}})
 
 	var failure action.InstallError
-	if !errors.As(err, &failure) || failure.Code != action.PackUnknown {
+	if !errors.As(err, &failure) || failure.Code != action.PieceUnknown {
 		t.Errorf("err = %v", err)
 	}
 	if exists(directory, "AGENTS.md") {

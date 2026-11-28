@@ -16,15 +16,15 @@ const (
 	ConditionGuide      Condition = "B"
 	ConditionFull       Condition = "C"
 	ConditionNoReinject Condition = "D"
-	ConditionPacks      Condition = "E"
+	ConditionCatalog      Condition = "E"
 
 	ablationPrefix = "E-"
 )
 
-var packPieces = []string{
+var catalogPieces = []string{
 	"record", "pledge", "frugal", "locale", "vendor", "secure",
-	"format", "errors", "elicit", "scribe", "ensure", "locate", "review",
-	"tailor", "refute",
+	"errors", "elicit", "scribe", "ensure", "locate", "review", "tailor",
+	"refute",
 }
 
 type Beacon func(directory string, args ...string) (string, error)
@@ -35,12 +35,12 @@ func Conditions() []Condition {
 		ConditionGuide,
 		ConditionFull,
 		ConditionNoReinject,
-		ConditionPacks,
+		ConditionCatalog,
 	}
 }
 
-func withoutPacks(args ...string) []string {
-	skip := strings.Join(packPieces, ",")
+func withoutCatalog(args ...string) []string {
+	skip := strings.Join(catalogPieces, ",")
 
 	return append([]string{"install", "--approve", "--skip", skip}, args...)
 }
@@ -50,12 +50,12 @@ func (c Condition) InstallArgs() ([]string, error) {
 	case ConditionWithout:
 		return nil, nil
 	case ConditionGuide:
-		return withoutPacks("--skip", "hooks"), nil
+		return withoutCatalog("--skip", "hooks"), nil
 	case ConditionFull:
-		return withoutPacks(), nil
+		return withoutCatalog(), nil
 	case ConditionNoReinject:
-		return withoutPacks("--skip", "reinject"), nil
-	case ConditionPacks:
+		return withoutCatalog("--skip", "reinject"), nil
+	case ConditionCatalog:
 		return []string{"install", "--approve"}, nil
 	}
 

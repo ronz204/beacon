@@ -279,21 +279,20 @@ type RunnerConfig struct {
 	Baseline []string `json:"baseline"`
 }
 
-type PacksLanguage struct {
+type CatalogLanguage struct {
 	Code string `json:"code,omitempty"`
 	UI   string `json:"ui,omitempty"`
 }
 
-type PacksCommit struct {
-	Min int `json:"min,omitempty"`
-	Max int `json:"max,omitempty"`
+type CatalogPaths struct {
+	Code      []string `json:"code,omitempty"`
+	Tests     []string `json:"tests,omitempty"`
+	Manifests []string `json:"manifests,omitempty"`
 }
 
-type PacksConfig struct {
-	Present  bool          `json:"-"`
-	Enabled  []string      `json:"enabled"`
-	Skip     []string      `json:"skip,omitempty"`
-	Stacks   []string      `json:"stacks,omitempty"`
-	Language PacksLanguage `json:"language,omitzero"`
-	Commit   PacksCommit   `json:"commit,omitzero"`
+type CatalogConfig struct {
+	Present  bool            `json:"-"`
+	Skip     []string        `json:"skip,omitempty"`
+	Language CatalogLanguage `json:"language,omitzero"`
+	Paths    CatalogPaths    `json:"paths,omitzero"`
 }

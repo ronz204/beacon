@@ -41,7 +41,6 @@ type Planner struct {
 	Shared agents.Contribution
 	Agents []agents.Agent
 	Git    agents.Contribution
-	Commit agents.Contribution
 	CI     map[string]agents.Contribution
 }
 
@@ -111,9 +110,6 @@ func (p Planner) extras(
 	if options.Precommit {
 		found = append(found, p.Git)
 	}
-	if options.Precommit && (everything || usesGitPack(options.Pieces)) {
-		found = append(found, p.Commit)
-	}
 	for _, name := range slices.Sorted(maps.Keys(p.CI)) {
 		if everything || name == options.CI {
 			found = append(found, p.CI[name])
@@ -131,12 +127,6 @@ func (p Planner) present(ctx context.Context, agent agents.Agent) bool {
 
 	return slices.ContainsFunc(detectable.Markers(), func(path string) bool {
 		return p.Files.Exists(ctx, path)
-	})
-}
-
-func usesGitPack(pieces []agents.Piece) bool {
-	return slices.ContainsFunc(pieces, func(piece agents.Piece) bool {
-		return piece.Pack == "git"
 	})
 }
 

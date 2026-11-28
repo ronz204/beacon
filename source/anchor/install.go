@@ -18,8 +18,7 @@ const (
 	actionUpdate = "update"
 	actionDelete = "delete"
 	binaryName   = "beacon"
-	packsRoot    = "packs"
-	commitWindow = 10
+	commonRoot   = "common"
 	configPath   = ".beacon/config.yaml"
 
 	missingBinaryNote = "beacon is not on PATH; the agent calls it by " +
@@ -253,7 +252,7 @@ func (a Anchor) selection(
 ) ([]agents.Piece, []agents.Piece, error) {
 	binding := options.Binding.resolved()
 
-	pieces, err := a.catalog.Select(options.Packs, options.SkipPieces, binding)
+	pieces, err := a.catalog.Select(options.SkipPieces, binding)
 	if err != nil || !options.Reconcile {
 		return pieces, nil, err
 	}
@@ -267,16 +266,14 @@ func (a Anchor) selection(
 func retiredFrom(every, chosen []agents.Piece) []agents.Piece {
 	chosenSomewhere := func(piece agents.Piece) bool {
 		return slices.ContainsFunc(chosen, func(other agents.Piece) bool {
-			return other.Pack == piece.Pack &&
-				other.Name == piece.Name &&
-				other.Variant == piece.Variant
+			return other.Kind == piece.Kind && other.Name == piece.Name
 		})
 	}
 
 	return slices.DeleteFunc(slices.Clone(every), chosenSomewhere)
 }
 
-func (b PackBinding) resolved() catalog.Binding {
+func (b CatalogBinding) resolved() catalog.Binding {
 	binding := catalog.DefaultBinding()
 
 	if b.Language != "" {
@@ -285,15 +282,10 @@ func (b PackBinding) resolved() catalog.Binding {
 	if b.UI != "" {
 		binding.Language.UI = b.UI
 	}
-	if b.CommitMin > 0 {
-		binding.Commit.Min = b.CommitMin
-	}
-	if b.CommitMax > 0 {
-		binding.Commit.Max = b.CommitMax
-	}
-	if binding.Commit.Max < binding.Commit.Min {
-		binding.Commit.Max = binding.Commit.Min + commitWindow
-	}
 
-	return binding.ForStacks(b.Stacks)
+	binding.Code = b.Code
+	binding.Tests = b.Tests
+	binding.Manifests = b.Manifests
+
+	return binding
 }

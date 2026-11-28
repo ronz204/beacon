@@ -78,7 +78,7 @@ var (
 		"origin", "refers",
 	}
 	configKeys = []string{
-		"schema", "runners", "review", "limits", "agents", "packs",
+		"schema", "runners", "review", "limits", "agents", "catalog",
 		"approved",
 	}
 	reviewKeys = []string{
@@ -86,16 +86,16 @@ var (
 		"decision",
 	}
 	limitKeys    = []string{"guide", "brief", "hook"}
-	packsKeys    = []string{"enabled", "skip", "stacks", "language", "commit"}
+	catalogKeys  = []string{"skip", "language", "paths"}
 	languageKeys = []string{"code", "ui"}
-	commitKeys   = []string{"min", "max"}
+	pathsKeys    = []string{"code", "tests", "manifests"}
 	runnerKeys   = []string{"run", "baseline"}
 	approvedKeys = []string{"by", "at", "via", "n"}
 	attestedKeys = []string{"by", "at", "via", "commit", "evidence"}
 	checkKeys    = []string{"runner", "manual"}
 	flowLists    = []string{
 		"paths", "where", "blocks", "implements", "refers", "tags", "applies",
-		"run", "baseline", "agents", "enabled", "skip", "stacks",
+		"run", "baseline", "agents", "policies", "skip", "stacks",
 	}
 	sortedLists = []string{"blocks", "implements", "refers"}
 	blockLists  = []string{"nongoals", "rejected", "log"}
@@ -244,15 +244,15 @@ func canonicalSection(name string, section *yaml.Node) {
 	case "limits":
 		section.Style = 0
 		canonicalMapping(section, limitKeys)
-	case "packs":
+	case "catalog":
 		section.Style = 0
-		canonicalMapping(section, packsKeys)
+		canonicalMapping(section, catalogKeys)
 	case "language":
 		section.Style = 0
 		canonicalMapping(section, languageKeys)
-	case "commit":
+	case "paths":
 		section.Style = 0
-		canonicalMapping(section, commitKeys)
+		canonicalMapping(section, pathsKeys)
 	}
 }
 
