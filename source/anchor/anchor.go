@@ -4,6 +4,7 @@ import (
 	"context"
 	"io/fs"
 	"os/exec"
+	"path"
 	"runtime/debug"
 	"strings"
 
@@ -43,6 +44,13 @@ func New(ctx context.Context, directory string) (Anchor, error) {
 		return Anchor{}, err
 	}
 
+	message, err := git.ContributeCommitMessage(
+		path.Join(path.Dir(repo.HookPath()), "commit-msg"),
+	)
+	if err != nil {
+		return Anchor{}, err
+	}
+
 	version, pinned := buildVersion()
 	workflow, err := github.Contribute(version)
 	if err != nil {
@@ -61,6 +69,7 @@ func New(ctx context.Context, directory string) (Anchor, error) {
 			Shared: shared,
 			Agents: []agents.Agent{claude.Agent{}},
 			Git:    hook,
+			Commit: message,
 			CI:     map[string]agents.Contribution{github.Name: workflow},
 		},
 		lookup:   exec.LookPath,

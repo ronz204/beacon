@@ -3,6 +3,7 @@ package snares
 import (
 	"context"
 	"io"
+	"strings"
 
 	"github.com/ronz204/beacon/source/snares/internal/action"
 	"github.com/ronz204/beacon/source/spider"
@@ -33,6 +34,46 @@ func (p ports) HasHead(ctx context.Context) bool {
 	return err == nil
 }
 
+func (p ports) Settings() action.RuleSettings {
+	packs, _ := p.project.Packs()
+
+	return action.RuleSettings{
+		Present:   packs.Present,
+		Enabled:   packs.Enabled,
+		Skip:      packs.Skip,
+		Stacks:    packs.Stacks,
+		CommitMin: packs.Commit.Min,
+		CommitMax: packs.Commit.Max,
+	}
+}
+
+func (p ports) Added(ctx context.Context) ([]action.AddedLine, error) {
+	diff, err := system.Git(
+		ctx,
+		p.project.Worktree(),
+		"diff", "--cached", "-U0", "--no-color", "--no-ext-diff",
+		"--diff-filter=AM",
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return action.ParseAdded(diff), nil
+}
+
+func (p ports) Branch(ctx context.Context) string {
+	name, err := system.Git(
+		ctx,
+		p.project.Worktree(),
+		"symbolic-ref", "--short", "-q", "HEAD",
+	)
+	if err != nil {
+		return ""
+	}
+
+	return strings.TrimSpace(name)
+}
+
 func New(project spider.Project) Snares {
 	return Snares{ports: ports{Weaver: weaver.New(project), project: project}}
 }
@@ -44,13 +85,19 @@ func (s Snares) Streaming(out io.Writer) Snares {
 }
 
 func (s Snares) PreCommit(ctx context.Context) (PreCommitView, error) {
-	result, err := action.PreCommit{Ports: s.ports}.Run(ctx)
+	result, err := action.PreCommit{Ports: s.ports, Rules: s.ports}.Run(ctx)
 
 	return PreCommitView{
 		Blocks:   blockViews(result.Blocks),
 		Warnings: nonNil(result.Warnings),
 		Checked:  nonNil(result.Checked),
 	}, err
+}
+
+func (s Snares) CommitMessage(message string) CommitMessageView {
+	blocks := action.CommitMessage(s.ports.Settings(), message)
+
+	return CommitMessageView{Blocks: blockViews(blocks)}
 }
 
 func (s Snares) CI(

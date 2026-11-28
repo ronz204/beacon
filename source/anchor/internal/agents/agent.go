@@ -26,6 +26,7 @@ const (
 	PartHooks      Part = "hooks"
 	PartReinject   Part = "reinject"
 	PartPrecommit  Part = "precommit"
+	PartCommitMsg  Part = "commitmsg"
 	PartCI         Part = "ci"
 	PartRule       Part = "rule"
 	PartSkill      Part = "skill"
