@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/ronz204/beacon/source/anchor/internal/agents"
 )
 
 func InstalledSkills(root string) []string {
@@ -16,7 +18,7 @@ func InstalledSkills(root string) []string {
 
 	var names []string
 	for _, entry := range entries {
-		name, found := strings.CutPrefix(entry.Name(), piecePrefix)
+		name, found := strings.CutPrefix(entry.Name(), agents.PiecePrefix)
 		if !found || !entry.IsDir() {
 			continue
 		}

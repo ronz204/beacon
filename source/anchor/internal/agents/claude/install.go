@@ -68,12 +68,16 @@ func (Agent) Contribute(
 	}
 
 	contribution.Entries = append(contribution.Entries, files...)
-	contribution.Files, err = pieceFiles(options.Pieces)
+	contribution.Files, err = agents.PieceFiles(options.Pieces, place)
 	if err != nil {
 		return agents.Contribution{}, err
 	}
 
-	contribution.Retired, err = leftovers(options, contribution.Files)
+	contribution.Retired, err = agents.Leftovers(
+		options,
+		contribution.Files,
+		place,
+	)
 
 	return contribution, err
 }
