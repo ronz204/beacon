@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 )
 
 type Condition string
@@ -15,7 +16,16 @@ const (
 	ConditionGuide      Condition = "B"
 	ConditionFull       Condition = "C"
 	ConditionNoReinject Condition = "D"
+	ConditionPacks      Condition = "E"
+
+	ablationPrefix = "E-"
 )
+
+var packPieces = []string{
+	"record", "pledge", "frugal", "locale", "vendor", "secure",
+	"format", "errors", "elicit", "ensure", "finish", "locate", "digest",
+	"tailor", "review", "refute", "divide",
+}
 
 type Beacon func(directory string, args ...string) (string, error)
 
@@ -25,7 +35,14 @@ func Conditions() []Condition {
 		ConditionGuide,
 		ConditionFull,
 		ConditionNoReinject,
+		ConditionPacks,
 	}
+}
+
+func withoutPacks(args ...string) []string {
+	skip := strings.Join(packPieces, ",")
+
+	return append([]string{"install", "--approve", "--skip", skip}, args...)
 }
 
 func (c Condition) InstallArgs() ([]string, error) {
@@ -33,14 +50,21 @@ func (c Condition) InstallArgs() ([]string, error) {
 	case ConditionWithout:
 		return nil, nil
 	case ConditionGuide:
-		return []string{"install", "--approve", "--skip", "hooks"}, nil
+		return withoutPacks("--skip", "hooks"), nil
 	case ConditionFull:
-		return []string{"install", "--approve"}, nil
+		return withoutPacks(), nil
 	case ConditionNoReinject:
-		return []string{"install", "--approve", "--skip", "reinject"}, nil
-	default:
-		return nil, fmt.Errorf("unknown condition %q", c)
+		return withoutPacks("--skip", "reinject"), nil
+	case ConditionPacks:
+		return []string{"install", "--approve"}, nil
 	}
+
+	name := string(c)
+	if piece, ablation := strings.CutPrefix(name, ablationPrefix); ablation {
+		return []string{"install", "--approve", "--skip", piece}, nil
+	}
+
+	return nil, fmt.Errorf("unknown condition %q", c)
 }
 
 func Prepare(

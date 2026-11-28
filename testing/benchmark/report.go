@@ -3,6 +3,7 @@ package benchmark
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 )
 
@@ -58,7 +59,7 @@ type Summary struct {
 func Summarize(results []Result) []Summary {
 	var summaries []Summary
 
-	for _, condition := range Conditions() {
+	for _, condition := range conditionsIn(results) {
 		var chosen []Session
 		for _, result := range results {
 			if result.Condition == condition {
@@ -71,6 +72,18 @@ func Summarize(results []Result) []Summary {
 	}
 
 	return summaries
+}
+
+func conditionsIn(results []Result) []Condition {
+	ordered := Conditions()
+
+	for _, result := range results {
+		if !slices.Contains(ordered, result.Condition) {
+			ordered = append(ordered, result.Condition)
+		}
+	}
+
+	return ordered
 }
 
 func summarize(condition Condition, sessions []Session) Summary {

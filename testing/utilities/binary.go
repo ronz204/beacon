@@ -59,6 +59,10 @@ func executableSuffix() string {
 	return ""
 }
 
+func BinaryDirectory() string {
+	return filepath.Dir(binaryPath)
+}
+
 func FakeRunner() string {
 	return filepath.ToSlash(runnerPath)
 }
