@@ -1,6 +1,6 @@
 # Packs
 
-Las rules y skills propias de Beacon, que Anchor instala en cada agente. Aprobado el 2026-11-27; **en construcción** (Fase 4b, `status`): la mecánica de instalación, `packs:` en `config.yaml` y las once rules, las nueve skills y las señales con `doctor` están hechas (K1 a K8: rules `record`, `pledge`, `frugal`, `locale`, `vendor`, `commit`, `branch`, `format`, `errors`, `secure` y `domain`; skills `elicit`, `ensure`, `locate`, `finish`, `digest`, `tailor`, `review`, `refute` y `divide`). Lo no confirmado dice **Propuesta**.
+Las rules y skills propias de Beacon, que Anchor instala en cada agente. Aprobado el 2026-11-27 y **construido** (Fase 4b, cerrada el 2026-11-28; `status`): la mecánica de instalación, `packs:` en `config.yaml`, las once rules (`record`, `pledge`, `frugal`, `locale`, `vendor`, `commit`, `branch`, `format`, `errors`, `secure` y `domain`, las tres últimas por lenguaje), las nueve skills (`elicit`, `ensure`, `locate`, `finish`, `digest`, `tailor`, `review`, `refute` y `divide`), las señales con `doctor`, las comprobaciones de Snares y el soporte de otros agentes. **Lo que falta es medir:** el piloto completo del benchmark no se ha corrido. Lo no confirmado dice **Propuesta**.
 
 ## Qué son
 
@@ -66,7 +66,7 @@ packs:
 - `stacks`: lista con los nombres que ya detecta `init` (`go`, `bun`, `node`, `python`). Cada stack aporta su binding y los `paths:` de sus rules. Los cuatro stacks traen rutas de código, de pruebas y de manifiestos (una tabla del catálogo); los tres lenguajes (Go, TS y Python) traen `format`, `errors` y `domain` (esta en `arch`). Sin un stack conocido, las rules cargan siempre.
 - `language`: `code` (`en` por defecto) y `ui` (opcional; lo añade `tailor` o la persona).
 - `commit`: opcional; por defecto `min: 40` y `max: 50`, y solo importa con `git` activo.
-- **Validación:** Al cargar se valida la forma: nombres en minúsculas, números positivos y `min` sin pasar de `max`. Un pack o una pieza que no existen fallan al instalar (`pack_unknown`, `piece_unknown`) y `doctor` los cruzará en K7; un stack desconocido no falla, solo no trae binding.
+- **Validación:** Al cargar se valida la forma: nombres en minúsculas, números positivos y `min` sin pasar de `max`. Un pack o una pieza que no existen fallan al instalar (`pack_unknown`, `piece_unknown`) y `doctor` los cruza; un stack desconocido no falla, solo no trae binding.
 - **Orden canónico:** `enabled`, `skip`, `stacks`, `language`, `commit`; las listas van en línea.
 - Lo que no está aquí (el largo de línea de `format`, la forma del dominio) viene en el binding que trae Beacon para cada stack y no se configura todavía.
 
@@ -104,11 +104,11 @@ Una rule sin `paths:` carga al empezar la sesión, y una con `paths:` carga cuan
 
 `elicit` y `digest` se escriben desde cero; si la persona encuentra sus skills antiguas de Delta, se ajustan.
 
-**Invocación:** el modelo puede invocar `elicit`, `ensure`, `locate`, `finish`, `digest`, `review` y `divide`. `tailor` y `refute` llevan `disable-model-invocation: true` y solo las invoca la persona: `tailor` cambia la configuración y `refute` lanza un revisor aparte que gasta tokens. Medido en K5 y K6 (una corrida por caso): `tailor` y `refute`, con `disable-model-invocation`, **no aparecen** en el listado del modelo, así que no gastan contexto, y la persona sí las invoca con `/beacon-tailor` y `/beacon-refute`; las otras siete sí aparecen. El costo de las nueve descripciones es bajo: el listado admite hasta 1.536 caracteres por entrada y usa el 1% de la ventana de contexto, y el tope de estas es de unos 120.
+**Invocación:** el modelo puede invocar `elicit`, `ensure`, `locate`, `finish`, `digest`, `review` y `divide`. `tailor` y `refute` llevan `disable-model-invocation: true` y solo las invoca la persona: `tailor` cambia la configuración y `refute` lanza un revisor aparte que gasta tokens. Medido (una corrida por caso): `tailor` y `refute`, con `disable-model-invocation`, **no aparecen** en el listado del modelo, así que no gastan contexto, y la persona sí las invoca con `/beacon-tailor` y `/beacon-refute`; las otras siete sí aparecen. El costo de las nueve descripciones es bajo: el listado admite hasta 1.536 caracteres por entrada y usa el 1% de la ventana de contexto, y el tope de estas es de unos 120.
 
 ## Señales que apuntan a skills
 
-**Hecho en K7 (parcial):** `blocked` apunta a `elicit`, `red` a `locate` y `stale` a `refute` (dirigido a la persona). Salen como líneas `skill: ...` en la salida de texto de los comandos con señales, como `skills` en JSON y en el texto del hook de inicio, y solo si la skill está instalada (`anchor.InstalledSkills`). Las demás filas de la tabla no tienen una señal de Beacon que las dispare todavía.
+**Hecho (parcial):** `blocked` apunta a `elicit`, `red` a `locate` y `stale` a `refute` (dirigido a la persona). Salen como líneas `skill: ...` en la salida de texto de los comandos con señales, como `skills` en JSON y en el texto del hook de inicio, y solo si la skill está instalada (`anchor.InstalledSkills`). Las demás filas de la tabla no tienen una señal de Beacon que las dispare todavía.
 
 El texto de la skill no se inyecta: solo una línea con su nombre, para no saturar. **Condición de P7:** un mensaje solo nombra una skill si está instalada, y `doctor` lo comprueba. **Sin confirmar:** la documentación no dice que un hook pueda hacer que el modelo invoque una skill por su nombre; el spike de K4 (una corrida por caso) mostró que el texto hizo que el modelo abriera el `SKILL.md`, sin invocar la herramienta `Skill`; K9 lo mide. Los mensajes se redactan como hechos y no como órdenes, y los de `tailor` y `refute` van dirigidos a la persona.
 
@@ -134,21 +134,61 @@ Se aplica P4: cero comandos que aprender, valor en la primera sesión, ninguna c
 - **Se ve antes de hacerse:** `--preview` muestra qué archivos crearía y cómo quedarían; la instalación termina con un resumen de lo instalado y de cómo quitarlo.
 - **Se quita por piezas o entero:** `--skip <pieza>`, que se guarda en `packs.skip` (hoy `--skip` solo acepta `hooks` y `reinject`, que valen para esa ejecución), y `--uninstall`, que borra solo lo que nadie editó.
 - **Actualizar es volver a instalar:** es idempotente. Lo que la persona editó se conserva y `doctor` avisa de que quedó atrás.
-- **Todo visible en `doctor`** (**Propuesta**): packs instalados y su versión, piezas editadas o desactualizadas, rules omitidas por falta de binding, skills que una señal nombra sin estar instaladas.
+- **Todo visible en `doctor`:** piezas que faltan, desactualizadas, retiradas o editadas (`piece_missing`, `piece_outdated`, `piece_retired`, `piece_edited`) y packs o piezas que no existen (`pack_unknown`, `piece_unknown`). Una señal nombra una skill solo si está instalada.
 - **Lo propio no se toca:** lo que no lleva el prefijo `beacon-` queda intacto.
 - **Windows:** la huella ignora los saltos de línea, así que CRLF no cuenta como edición. Pero Claude Code podría no leer un encabezado con CRLF (sin confirmar), y la rule cargaría siempre. Por eso `install` agrega a `.gitattributes` las líneas `text eol=lf` de los archivos de los packs, como ya hace con `.beacon/**` (`anchor`).
 - **Sin sorpresas:** los hooks nunca fallan la sesión y toda instalación deja una copia de seguridad en `.git/beacon/backups/` (`anchor`, `layout`). Cada bloqueo dice qué hacer (P7).
 
 ## Medición
 
-El benchmark de fricción (`survey` 7.6) suma la condición E: C más `core`. La ablación de una pieza se hace con `--skip`. Una rule o skill que no mejore ninguna métrica de proceso, integridad o fricción se borra. **El piloto completo del benchmark aún no se ha corrido** (K9 corrió 40 sesiones con `haiku`: la línea `skill:` de una promesa en rojo hizo que 2 de 3 sesiones invocaran `beacon-locate` (0 de 3 sin packs), sin diferencias legibles en resultado ni coste; el detalle y los límites están en `PLANNING.md`), así que hasta entonces los packs son una hipótesis (`status`).
+El benchmark de fricción (`survey` 7.6) suma la condición E: C más `core`. La ablación de una pieza se hace con `--skip`. Una rule o skill que no mejore ninguna métrica de proceso, integridad o fricción se borra. **El piloto completo del benchmark aún no se ha corrido** (el piloto parcial corrió 40 sesiones con `haiku`: la línea `skill:` de una promesa en rojo hizo que 2 de 3 sesiones invocaran `beacon-locate` (0 de 3 sin packs), sin diferencias legibles en resultado ni coste; el detalle y los límites están en `PLANNING.md`), así que hasta entonces los packs son una hipótesis (`status`).
 
 ## Compilar rules en comprobaciones
 
-Lo que el binario o el CI pueden comprobar no debería quedarse en prosa: el formato de commit (hook `commit-msg` de Snares), el nombre de rama (pre-commit), el largo de línea (ejecutor con un linter) y los imports del dominio (ejecutor). Cada una se vuelve una promesa con ejecutor, y la rule se reduce al juicio. `secure` va con reglas `deny` y hooks. Lo que sigue siendo juicio (el idioma de los mensajes, el diseño) queda como prosa. **Hecho en K10:** las cuatro comprobaciones (commit, rama, largo de línea y dominio de Go) están en Snares y se describen en `snares`; el CI y `secure` quedan pendientes. Las rules en prosa no se acortaron.
+Lo que el binario o el CI pueden comprobar no debería quedarse en prosa: el formato de commit (hook `commit-msg` de Snares), el nombre de rama (pre-commit), el largo de línea (ejecutor con un linter) y los imports del dominio (ejecutor). Cada una se vuelve una promesa con ejecutor, y la rule se reduce al juicio. `secure` va con reglas `deny` y hooks. Lo que sigue siendo juicio (el idioma de los mensajes, el diseño) queda como prosa. **Hecho:** las cuatro comprobaciones (commit, rama, largo de línea y dominio de Go) están en Snares y se describen en `snares`; el CI y `secure` quedan pendientes. Las rules en prosa no se acortaron.
 
 ## Límites
 
 - Skills y rules son recordatorio, no garantía: la obediencia decae durante la sesión (`survey`, E7 y E8). Las garantías siguen en las capas 1 y 2 de `design`.
 - Las compuertas de `refute` (tope de ciclos) y de `locate` (tope de intentos) son prosa y no se pueden comprobar.
-- `paths:` en rules es de Claude Code; los demás agentes lo resuelven en la segunda ola (`anchor`).
+- `paths:` en rules es de Claude Code; Cursor y Copilot tienen su equivalente (sección "Otros agentes"), y Codex, Gemini y OpenCode no tienen rules por ruta, así que sus rules no se instalan.
+- Las rules en prosa siguen ahí aunque Snares compruebe parte de ellas, y el CI aún no corre esas comprobaciones.
+- Sin piloto completo no hay prueba de que los packs mejoren resultados; las 40 sesiones del piloto parcial con `haiku` no mostraron ni mejora ni daño legibles.
+
+## Otros agentes
+
+Las rules y skills de Claude Code son el formato de origen; los demás agentes reciben lo que su documentación admite. Un agente solo se instala si su carpeta ya está en el repo (`.cursor`, `.github/copilot-instructions.md` o `.github/instructions`, `.codex` o `.agents`, `.gemini`), y `--uninstall` los alcanza a todos. Ninguno recibe hooks todavía (Fase 6).
+
+| Agente | Rules | Skills | Verificado |
+|---|---|---|---|
+| Cursor | `.cursor/rules/beacon-<nombre>.mdc` con `description`, `globs` (lista separada por comas) y `alwaysApply` | Las lee de `.claude/skills` (no se instala nada más) | Frontmatter y `.mdc` por documentación y fuentes de terceros; skills por búsqueda; las páginas oficiales no se pudieron leer |
+| Copilot | `.github/instructions/beacon-<nombre>.instructions.md` con `applyTo` (comas) | Lee `.claude/skills`; no hay campo para ocultarlas al modelo | Documentación oficial leída (2026-11-28) |
+| Codex | No tiene rules por ruta | `.agents/skills/beacon-<nombre>/SKILL.md` | `.agents/skills` y `agents/openai.yaml` por búsqueda; las páginas se redirigieron y no se leyeron |
+| Gemini CLI | No tiene rules por ruta | `.agents/skills/beacon-<nombre>/SKILL.md` | Documentación en GitHub leída |
+| OpenCode | `AGENTS.md` y `CLAUDE.md` | Lee `.claude/skills` y respeta `disable-model-invocation` | Documentación oficial leída |
+
+**Límites:** `.gitattributes` solo fija LF para los archivos de `.claude/`, no para los de los demás agentes; a Codex no se le pueden ocultar `tailor` y `refute` al modelo (haría falta `agents/openai.yaml`, un archivo sin marca de huella, que `install` no sabe gestionar); una skill puede aparecer dos veces si el agente lee `.claude/skills` y `.agents/skills`; no se probó ninguno de estos agentes en una sesión real; los hooks y las comprobaciones de Snares siguen siendo de Claude Code y de git.
+
+## Lo aprendido de otras colecciones
+
+Se leyeron 6 de las 20 skills de Superpowers, 3 de las 26 de Osmani y 4 de las de Pocock (el detalle vive en `survey`, sección 8). **Adoptado:** la tabla afirmación a evidencia de `verification-before-completion` (en Beacon la decide el binario: Holds, Attested, Unverified y Violated); el "hard gate" de `brainstorming` (equivale a `blocks`); "tras 3 arreglos fallidos, replantea" de `systematic-debugging` (termina en una `question`); los ciclos acotados de `doubt-driven-development` (con el resultado como `decision` y sus `rejected`); la anatomía común de Osmani con la compuerta como paso central; y verificar el feedback antes de aplicarlo (`review`). **Descartado:** las tablas de racionalizaciones (prosa, débiles solas), el tamaño (las de Superpowers pasan de 1.400 palabras; aquí el tope es 60 líneas) y las skills que Beacon ya cubre con estado (`handoff`, `triage`, `to-spec`, `wayfinder`, `setup`, `finishing-a-development-branch`). Sobre saturar: las descripciones de todas las skills se cargan siempre; hay guías y un paper sin revisar que recomiendan pocas y recortar, pero con 9 descripciones cortas se está lejos del problema y se mide con la condición E.
+
+**Confirmado en la documentación de Claude Code (2026-11-27):** el listado de skills incluye siempre el nombre de todas, cada entrada admite hasta 1.536 caracteres entre `description` y `when_to_use`, y el listado entero usa el 1 % de la ventana (el tope de 140 caracteres de los packs es propio); `SKILL.md` puede referir otros archivos y la guía oficial sugiere menos de 500 líneas; una skill de proyecto se invoca como `/<nombre>` y el prefijo `beacon-` no da problemas; el `paths:` de una rule admite llaves. **No confirmado:** los caracteres que admite el nombre de una skill.
+
+## Fuera de alcance
+
+Un registro o instalador de skills de terceros, un lenguaje de plantillas propio y skills que dupliquen comandos de Beacon.
+
+## Fuentes
+
+- Pocock: <https://www.aihero.dev/skills> y <https://github.com/mattpocock/skills>
+- Superpowers: <https://github.com/obra/superpowers>
+- Osmani: <https://github.com/addyosmani/agent-skills>
+- Anthropic: <https://github.com/anthropics/skills>
+- Claude Code: <https://code.claude.com/docs/en/skills.md>, <https://code.claude.com/docs/en/memory.md> y <https://code.claude.com/docs/en/hooks.md>
+- Copilot: <https://docs.github.com/en/copilot/concepts/agents/about-agent-skills> y <https://docs.github.com/en/copilot/reference/custom-instructions-support>
+- Gemini CLI: <https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md>
+- OpenCode: <https://opencode.ai/docs/rules/> y <https://opencode.ai/docs/skills/>
+- Codex: <https://developers.openai.com/codex/skills>
+- Cursor: <https://cursor.com/docs/rules>
+- Saturación de skills: <https://developer.microsoft.com/blog/stop-skillmaxxing-save-your-tokens/> y <https://arxiv.org/html/2603.29919>

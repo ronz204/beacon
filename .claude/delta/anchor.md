@@ -36,11 +36,11 @@ Reglas de la inyección antes de editar, para que no se vuelva ruido:
 
 - Bloques **gestionados e idempotentes**: marcados, se reescriben sin duplicarse.
 - Al actualizar o desinstalar, borra **solo lo que coincide byte a byte** con lo instalado; lo que la persona editó se conserva. Los archivos enteros de los packs no son bloques: su huella en el encabezado decide si alguien los editó (`packs`).
-- `beacon install` detecta qué agentes hay en el repo.
+- `beacon install` detecta qué agentes hay en el repo: Claude Code siempre, y los demás solo si ya existe su carpeta (`.cursor`, `.github/copilot-instructions.md` o `.github/instructions`, `.codex`, `.agents`, `.gemini`). `--uninstall` los alcanza a todos.
 - **`--preview`:** muestra qué archivos crearía o cambiaría y cómo quedarían, sin tocar nada.
 - **Copia de seguridad:** antes de modificar un archivo existente guarda una copia en `.git/beacon/backups/` (`layout`). Así una instalación que sale mal se deshace y no depende de que el archivo estuviera en git.
 - **Saltos de línea:** agrega `.beacon/** text eol=lf` a `.gitattributes`, para que en Windows los registros no aparezcan como modificados (`layout`). Con los packs agrega también `.claude/rules/beacon-*` y `.claude/skills/beacon-*/**`, porque desinstalar compara byte a byte (`packs`).
-- **Solo toca archivos del repo** (`CLAUDE.md`, `AGENTS.md`, `.gitattributes`, `.claude/rules/`, `.claude/skills/`, `.codex/`, `.cursor/`, la configuración de permisos del proyecto). Lo que haga falta en la configuración de usuario del agente lo **imprime** para que la persona decida.
+- **Solo toca archivos del repo** (`CLAUDE.md`, `AGENTS.md`, `.gitattributes`, `.claude/rules/`, `.claude/skills/`, `.agents/skills/`, `.cursor/rules/`, `.github/instructions/`, `.git/hooks/commit-msg`, la configuración de permisos del proyecto). Lo que haga falta en la configuración de usuario del agente lo **imprime** para que la persona decida.
 - Termina con un **resumen** de lo cambiado y de lo que el agente pide revisar, por ejemplo los hooks nuevos de Codex, que hay que confiar desde `/hooks`.
 
 ## Bloque de guía del método
@@ -67,7 +67,7 @@ When Beacon blocks something, its message says exactly what to do. Follow it.
 
 ## Agentes
 
-**Primera ola (Fase 3):** Claude Code. **Segunda ola (Fase 6):** Codex, Cursor, OpenCode, Gemini CLI, Copilot. Las filas de la tabla de abajo son notas de investigación, a verificar al implementar cada adaptador.
+**Primera ola (Fase 3):** Claude Code, con hooks y packs. **Packs en la segunda ola (hecho en la Fase 4b):** Cursor, Copilot, Codex, Gemini CLI y OpenCode reciben rules o skills, sin hooks (`packs`). **Hooks de la segunda ola (Fase 6):** Codex, Cursor, OpenCode, Gemini CLI, Copilot. Las filas de la tabla de abajo son notas de investigación, a verificar al implementar cada adaptador.
 
 | Agente | Instrucciones | Notas |
 |---|---|---|
