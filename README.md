@@ -55,8 +55,8 @@ beacon/
 │  │  └─ internal/
 │  │     ├─ domain/blocks/      # bloques gestionados y entradas JSON
 │  │     ├─ action/             # plan, apply, hook
-│  │     ├─ agents/             # contrato Agent y claude (Fase 3)
-│  │     ├─ assets/             # guía del método
+│  │     ├─ agents/             # contrato Agent; claude, cursor, copilot, skillset
+│  │     ├─ assets/             # guía del método y packs (rules y skills)
 │  │     └─ driver/             # files (con copias) y double
 │  └─ snares/                   # git hooks y CI
 │     ├─ snares.go
@@ -69,6 +69,19 @@ beacon/
 ```
 
 Las carpetas se crean cuando su fase las necesita (`.claude/delta/status.md`).
+
+## Packs de rules y skills
+
+`beacon install` deja en el repo, además de la guía y los hooks, rules y skills propias (`.claude/rules/beacon-*`, `.claude/skills/beacon-*`). `core` es el pack por defecto; `git` y `arch` se piden con `--pack`:
+
+```text
+beacon install --preview                 # qué haría, sin escribir
+beacon install --pack core --pack git    # además, commit, rama y los permisos de git
+beacon install --skip refute             # sin una pieza concreta
+beacon install --uninstall               # quita solo lo que nadie editó
+```
+
+Las piezas se renderizan con el stack que detecta `init` (Go, TS o Python) y se guardan en `packs:` de `.beacon/config.yaml`, que necesita el sí de la persona. Cursor, Copilot, Codex y Gemini CLI reciben lo que admiten si su carpeta ya está en el repo. El diseño y sus límites están en `.claude/delta/packs.md`.
 
 ## Ejecutores de ejemplo para UI
 
