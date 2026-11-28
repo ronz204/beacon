@@ -60,7 +60,7 @@ El detalle de cada una vive en su archivo; aquí solo el mapa.
 | Guía del método | Bloque de unas 20 líneas en inglés, siete reglas, versión CLI | `anchor` |
 | Hooks y reinyección | `beacon hook start` al empezar, reanudar, tras `/clear` y tras compactar, y `beacon hook edit` antes de editar (una vez por capability y sesión, con tope `limits.hook`). Confirmado con sesiones reales de Claude Code el 2026-11-27. No hay hook de cierre | `anchor` |
 | Instalación | `beacon install` con `--preview`, copia de seguridad en `.git/beacon/backups/`, solo archivos del repo y resumen final | `anchor` |
-| Agentes | Claude Code (Fase 3) y Cursor (catálogo en la Fase 4b, hooks en la Fase 6); decidido el 2026-11-28 dejar solo esos dos | `anchor` |
+| Agentes | Claude Code (Fase 3); decidido el 2026-11-28 dejar solo ese agente | `anchor` |
 | Idioma | Claves, guía del método y mensajes del binario en inglés; contenido de los registros en cualquier idioma | `design` |
 | Fricción | Medida solo en local | `weaver` |
 | `beacon status` | Entra en la Fase 2, porque el aviso del `brief` lo nombra (P7) | `weaver` |
@@ -81,8 +81,8 @@ El detalle de cada una vive en su archivo; aquí solo el mapa.
 
 **No queda diseño abierto del núcleo; lo del catálogo, aprobado después, tiene sus puntos abiertos al final de la lista.** Las propuestas R1 a R9 que salieron de la investigación del 2026-11-22 se aprobaron ese mismo día y ya están aplicadas en los archivos de arriba (`survey` las llama "propuestas": ese texto es el de la fecha de la investigación). Lo que sigue son detalles de implementación que se resuelven al construir cada fase:
 
-- Qué hook sirve en Cursor para reinyectar antes de editar y tras compactar (R1). En Claude Code está resuelto y confirmado (`anchor`).
-- **Catálogo:** correr el piloto completo (10 tareas, 3 repeticiones, más de un modelo) con tareas que ejerciten las skills que faltan, añadir señales que apunten a `elicit` y `scribe`, y ver si Cursor carga las rules que se le instalan en una sesión real (`catalog`).
+- Qué hook sirve en cada agente nuevo para reinyectar antes de editar y tras compactar (R1). En Claude Code está resuelto y confirmado (`anchor`).
+- **Catálogo:** correr el piloto completo (10 tareas, 3 repeticiones, más de un modelo) con tareas que ejerciten las skills que faltan, añadir señales que apunten a `elicit` y `scribe` (`catalog`).
 - **Pasar el payload de `record` sin tubería.** En Windows el agente usa PowerShell y escribe `@'...'@ | beacon record -`, que la regla `PowerShell(beacon *)` no cubre y pide permiso cada vez. Una opción `record --file <ruta>` (o leer de un archivo temporal) lo evitaría. Se decide con la fricción del benchmark. **Decidido el 2026-11-27: `record --file <ruta>` entra en la Fase 4.**
 - Si el hook de cierre (`Stop`) puede ser útil sin ser ruido: dispara al terminar cada respuesta (Fase 4, con `attest`).
 - Los campos del payload de `merge_group` de GitHub (`base_sha`, `base_ref`): el evento y sus reglas están verificados, el payload no (`snares`).
@@ -135,7 +135,7 @@ Fuera del orden de construcción hasta que se cumpla su condición.
 
 ## Orden de construcción
 
-Sin recorte de producto; el orden sigue las dependencias. Los planes detallados de las Fases 1 a 4 quedan en el historial de git (`PLANNING.md` hasta el commit `7895362`). El vigente, el de los packs, está en `PLANNING.md`.
+Sin recorte de producto; el orden sigue las dependencias. Los planes detallados de las Fases 1 a 4b quedan en el historial de git (`PLANNING.md`, el último en el commit anterior a su retiro).
 
 | Fase | Contenido |
 |---|---|
@@ -144,6 +144,6 @@ Sin recorte de producto; el orden sigue las dependencias. Los planes detallados 
 | 2 | **Cerrada el 2026-11-26. Weaver (CLI):** `--json` con el sobre uniforme y códigos 0, 1 y 2; `brief`, `status`, `context` con `--hook`, `get`, `find`, `ready`, `record` con stdin y `--approve`, `close` con archivo, `claim` con claim local, `check` con ejecutores y `results.json`, y `diff` con niveles (incluidas las capturas base) y pendientes de sí; ramas largas probadas y tiempos medidos |
 | 3 | **Cerrada el 2026-11-27. Anchor sobre el CLI, solo Claude Code:** guía del método, `beacon hook` con reinyección (arranque, tras compactar y antes de editar), permisos, y el nombre del agente en el sello por terminal y actividad de los hooks; `beacon install` con `--preview`, `--uninstall`, `--skip` y copias; guía de redacción de promesas en `record`; contadores de inyección; arnés del benchmark (`testing/benchmark`); probado con sesiones reales de Claude Code 2.1.321 en `src/projects/sandbox` |
 | 4 | **En curso (plan en el historial de git; hechos los pasos 1 a 10, faltan Beacon en su propio repo y la medición y KB). Snares y lo que falta de Weaver:** `record --file`, `attest` con `--evidence`, `verify` con riesgo y paquete de revisión; `beacon snares pre-commit` (lo instala `install`) y `beacon snares ci` con la plantilla de GitHub Actions (`install --ci github`, con `merge_group`); `beacon init` con escaneo de Go, Bun, Node y Python; ejemplos de UI; Beacon en su propio repo |
-| 4b | **Cerrada el 2026-11-28. Catálogo de rules y skills (Anchor):** `--skip <pieza>` en `install`, `catalog:` en `config.yaml`, siete rules y siete skills en `assets/common` (sin nada por stack ni por política), señales que nombran skills, `doctor`, soporte de Cursor y una condición E con tareas con señales en el benchmark; diseño en `catalog`, plan en `PLANNING.md`. **Falta medir:** el piloto completo es de la Fase 6 |
+| 4b | **Cerrada el 2026-11-28. Catálogo de rules y skills (Anchor):** `--skip <pieza>` en `install`, `catalog:` en `config.yaml`, siete rules y siete skills en `assets/common` (sin nada por stack ni por política), señales que nombran skills, `doctor`, soporte de Cursor y una condición E con tareas con señales en el benchmark; diseño en `catalog`. **Falta medir:** el piloto completo es de la Fase 6 |
 | 5 | Frescura de guides, `stale` |
-| 6 | Hooks de Cursor, `stats`, correr el benchmark de fricción; usar Beacon en su propio repo si el arranque ya existe |
+| 6 | Hooks de otros agentes, `stats`, correr el benchmark de fricción; usar Beacon en su propio repo si el arranque ya existe |

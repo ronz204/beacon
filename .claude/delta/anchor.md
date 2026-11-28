@@ -30,17 +30,17 @@ Reglas de la inyección antes de editar, para que no se vuelva ruido:
 - **Sin consultas a git:** corre antes de cada edición, así que solo lee los registros. La deriva y la frescura llegan por el `brief` al empezar y tras compactar, y por `doctor`.
 - Se mide: el binario cuenta cuánto se inyectó y cuántas veces, y el benchmark compara con y sin esta reinyección (`status`).
 
-**Qué eventos existen varía por agente y cambia rápido.** Para Cursor hay que verificar al implementar cada adaptador qué hook sirve antes de editar y tras compactar (el hook de inicio de Claude Code distingue el arranque, la reanudación y la compactación según su documentación, a confirmar). Si un agente no tiene el evento, ese momento queda cubierto solo por la guía del método.
+**Qué eventos existen varía por agente y cambia rápido.** Para cada agente nuevo hay que verificar al implementar su adaptador qué hook sirve antes de editar y tras compactar (el hook de inicio de Claude Code distingue el arranque, la reanudación y la compactación según su documentación, a confirmar). Si un agente no tiene el evento, ese momento queda cubierto solo por la guía del método.
 
 ## Instalación
 
 - Bloques **gestionados e idempotentes**: marcados, se reescriben sin duplicarse.
 - Al actualizar o desinstalar, borra **solo lo que coincide byte a byte** con lo instalado; lo que la persona editó se conserva. Los archivos enteros del catálogo no son bloques: su huella en el encabezado decide si alguien los editó (`catalog`).
-- `beacon install` detecta qué agentes hay en el repo: Claude Code siempre, y Cursor solo si ya existe `.cursor`. `--uninstall` alcanza a los dos.
+- `beacon install` instala en Claude Code, el único agente con adaptador.
 - **`--preview`:** muestra qué archivos crearía o cambiaría y cómo quedarían, sin tocar nada.
 - **Copia de seguridad:** antes de modificar un archivo existente guarda una copia en `.git/beacon/backups/` (`layout`). Así una instalación que sale mal se deshace y no depende de que el archivo estuviera en git.
-- **Saltos de línea:** agrega `.beacon/** text eol=lf` a `.gitattributes`, para que en Windows los registros no aparezcan como modificados (`layout`). Con el catálogo agrega también `.claude/rules/beacon-*` y `.claude/skills/beacon-*/**`, porque desinstalar compara byte a byte (`catalog`).
-- **Solo toca archivos del repo** (`CLAUDE.md`, `AGENTS.md`, `.gitattributes`, `.claude/rules/`, `.claude/skills/`, `.cursor/rules/`, `.git/hooks/commit-msg`, la configuración de permisos del proyecto). Lo que haga falta en la configuración de usuario del agente lo **imprime** para que la persona decida.
+- **Saltos de línea:** agrega `.beacon/** text eol=lf` a `.gitattributes`, para que en Windows los registros no aparezcan como modificados (`layout`).
+- **Solo toca archivos del repo** (`CLAUDE.md`, `AGENTS.md`, `.gitattributes`, `.claude/rules/`, `.claude/skills/`, `.git/hooks/pre-commit`, la configuración de permisos del proyecto). Lo que haga falta en la configuración de usuario del agente lo **imprime** para que la persona decida.
 - Termina con un **resumen** de lo cambiado y de lo que el agente pide revisar, si el agente pide confiar los hooks nuevos.
 
 ## Bloque de guía del método
@@ -67,12 +67,11 @@ When Beacon blocks something, its message says exactly what to do. Follow it.
 
 ## Agentes
 
-**Solo Claude Code y Cursor** (decidido el 2026-11-28). **Claude Code:** guía, hooks, permisos y catálogo. **Cursor:** la guía por `AGENTS.md` y las rules del catálogo como `.mdc` (sus skills las lee de `.claude/skills`); sus hooks (`hooks.json`) quedan para la Fase 6. Codex, Copilot, Gemini CLI y OpenCode se probaron en la Fase 4b y se quitaron: la guía de `AGENTS.md` los sirve sin que Beacon instale nada más, y quien los use puede pedirlos de nuevo (el historial de git guarda los adaptadores y las notas de investigación).
+**Solo Claude Code** (decidido el 2026-11-28): guía, hooks, permisos y catálogo. Codex, Copilot, Gemini CLI, OpenCode y Cursor se probaron en la Fase 4b y se quitaron: la guía de `AGENTS.md` los sirve sin que Beacon instale nada más, y quien los use puede pedirlos de nuevo (el historial de git guarda los adaptadores y las notas de investigación).
 
 | Agente | Instrucciones | Notas |
 |---|---|---|
 | Claude Code | `CLAUDE.md`; lee `AGENTS.md` solo si no hay `CLAUDE.md` (desde v2.1.277, no en Bedrock, Vertex ni Foundry) | Poner el bloque en `AGENTS.md` y que `CLAUDE.md` lo importe con `@AGENTS.md` |
-| Cursor | `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/*.mdc` | `hooks.json` |
 
 Las capacidades de cada agente cambian rápido: verificar contra su documentación al implementar cada adaptador, incluido su mecanismo de permisos (paso 3 de "Qué instala") y qué eventos de hook existen (sección "Hooks y reinyección"). Además, el bloque de guía se prueba **agente por agente**, porque el cumplimiento de las mismas instrucciones varía entre agentes (`survey`, E8).
 

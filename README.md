@@ -55,7 +55,7 @@ beacon/
 │  │  └─ internal/
 │  │     ├─ domain/blocks/      # bloques gestionados y entradas JSON
 │  │     ├─ action/             # plan, apply, hook
-│  │     ├─ agents/             # contrato Agent; claude y cursor
+│  │     ├─ agents/             # contrato Agent y claude
 │  │     ├─ assets/             # guía del método y catálogo (rules y skills)
 │  │     └─ driver/             # files (con copias) y double
 │  └─ snares/                   # git hooks y CI
@@ -80,7 +80,7 @@ beacon install --skip refute   # sin una pieza concreta
 beacon install --uninstall     # quita solo lo que nadie editó
 ```
 
-La sección `catalog:` de `.beacon/config.yaml` (necesita el sí de la persona) guarda las piezas omitidas, el idioma y, si se quiere, los globs donde aplican las rules (`paths`). Cursor recibe las rules como `.mdc` si ya existe `.cursor`. El diseño y sus límites están en `.claude/delta/catalog.md`.
+La sección `catalog:` de `.beacon/config.yaml` (necesita el sí de la persona) guarda las piezas omitidas, el idioma y, si se quiere, los globs donde aplican las rules (`paths`). El diseño y sus límites están en `.claude/delta/catalog.md`.
 
 ## Ejecutores de ejemplo para UI
 

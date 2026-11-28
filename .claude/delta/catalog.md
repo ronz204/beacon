@@ -104,25 +104,19 @@ Faltan señales que apunten a `elicit` ante una petición vaga, a `ensure` (prom
 - **Se quita por piezas o entero:** `--skip <pieza>` (se guarda en `catalog.skip`; `hooks`, `reinject` y `precommit` valen solo para esa ejecución) y `--uninstall`.
 - **Actualizar es volver a instalar:** es idempotente. Lo que la persona editó se conserva y `doctor` avisa de que quedó atrás.
 - **Todo visible en `doctor`:** piezas que faltan, desactualizadas, retiradas o editadas (`piece_missing`, `piece_outdated`, `piece_retired`, `piece_edited`) y piezas que no existen (`piece_unknown`).
-- **Windows:** la huella ignora los saltos de línea. Por eso `install` agrega a `.gitattributes` las líneas `text eol=lf` de los archivos de `.claude/`.
+- **Windows:** la huella ignora los saltos de línea, así que CRLF no cuenta como edición.
 - **Sin sorpresas:** los hooks nunca fallan la sesión y toda instalación deja una copia de seguridad en `.git/beacon/backups/` (`anchor`, `layout`).
-
-## Cursor
-
-Además de Claude Code, solo Cursor recibe piezas (decidido el 2026-11-28). Las rules de Claude Code son el formato de origen. Cursor recibe cada rule como `.cursor/rules/beacon-<nombre>.mdc` con `description` (el título), `globs` (los `paths:`, separados por comas) y `alwaysApply` (verdadero si la rule no tiene `paths:`). Las skills no se instalan: Cursor las lee de `.claude/skills`. Solo se instala si ya existe `.cursor`, y `--uninstall` lo alcanza aunque la carpeta haya desaparecido. Sin hooks todavía (Fase 6).
-
-**Límites:** el formato `.mdc` sale de resultados de búsqueda y fuentes de terceros, porque las páginas oficiales de Cursor no se pudieron leer (2026-11-28); no se probó en una sesión real de Cursor; `.gitattributes` solo fija LF para `.claude/`; a Cursor no se le puede ocultar `tailor` ni `refute` al modelo.
 
 ## Medición
 
-El benchmark de fricción (`survey` 7.6) suma la condición E: C más el catálogo, y `E-<pieza>` es E sin esa pieza. Las condiciones A a D no instalan ninguna pieza. Una rule o skill que no mejore ninguna métrica de proceso, integridad o fricción se borra. **El piloto completo no se ha corrido.** El piloto parcial (`haiku`, unas 60 sesiones) mostró que la línea `skill:` de una promesa en rojo hizo que 2 de 3 sesiones invocaran `beacon-locate` (0 de 3 sin las piezas), sin diferencias legibles en resultado ni coste; `elicit` y `scribe` no se invocaron en ninguna sesión. El detalle está en `PLANNING.md`. Hasta el piloto completo, el catálogo es una hipótesis (`status`).
+El benchmark de fricción (`survey` 7.6) suma la condición E: C más el catálogo, y `E-<pieza>` es E sin esa pieza. Las condiciones A a D no instalan ninguna pieza. Una rule o skill que no mejore ninguna métrica de proceso, integridad o fricción se borra. **El piloto completo no se ha corrido.** El piloto parcial (`haiku`, unas 60 sesiones) mostró que la línea `skill:` de una promesa en rojo hizo que 2 de 3 sesiones invocaran `beacon-locate` (0 de 3 sin las piezas), sin diferencias legibles en resultado ni coste; `elicit` y `scribe` no se invocaron en ninguna sesión. El plan, ya retirado, queda en el historial de git (`PLANNING.md`). Hasta el piloto completo, el catálogo es una hipótesis (`status`).
 
 ## Límites
 
 - Skills y rules son recordatorio, no garantía: la obediencia decae durante la sesión (`survey`, E7 y E8). Las garantías siguen en las capas 1 y 2 de `design`.
 - Las compuertas de `refute` (tope de ciclos) y de `locate` (tope de intentos) son prosa y no se pueden comprobar.
 - Beacon ya no comprueba nada de las rules con código (formato de commit, nombre de rama, largo de línea, dominio): lo que la persona quiera imponer lo pone en sus propios hooks y en el CI.
-- `paths:` en rules es de Claude Code; Cursor tiene su equivalente.
+- `paths:` en rules es de Claude Code.
 - Sin piloto completo no hay prueba de que las piezas mejoren resultados.
 
 ## Lo aprendido de otras colecciones
@@ -142,5 +136,4 @@ Un registro o instalador de skills de terceros, un lenguaje de plantillas propio
 - Osmani: <https://github.com/addyosmani/agent-skills>
 - Anthropic: <https://github.com/anthropics/skills>
 - Claude Code: <https://code.claude.com/docs/en/skills.md>, <https://code.claude.com/docs/en/memory.md> y <https://code.claude.com/docs/en/hooks.md>
-- Cursor: <https://cursor.com/docs/rules>
 - Saturación de skills: <https://developer.microsoft.com/blog/stop-skillmaxxing-save-your-tokens/> y <https://arxiv.org/html/2603.29919>
