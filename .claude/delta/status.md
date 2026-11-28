@@ -53,7 +53,7 @@ El detalle de cada una vive en su archivo; aquí solo el mapa.
 | Niveles de cambio | 1, 2 y 3 con regla mecánica y atajo por texto normalizado; incluye las capturas base | `deltas` |
 | Aprobación | Sí en el chat transmitido por el agente; en equipo, además la review del PR por una persona (la garantía real) | `deltas`, `snares` |
 | Riesgo | Lo calcula el código; el agente solo puede subirlo | `deltas` |
-| CI | Comando genérico `beacon snares ci` y una plantilla de GitHub Actions que escucha `pull_request` y `merge_group`; otras plataformas después | `snares` |
+| CI | Comando genérico `beacon snares ci` que la persona pone en su CI; Beacon ya no instala ninguna plantilla (2026-11-28) | `snares` |
 | Flujo | Pasos 0 a 9; tamaño por reanudabilidad | `method` |
 | Arranque | Escaneo mecánico, todo `proposed`, preguntas de una en una; guide de arquitectura como `draft` con un esqueleto corto inspirado en arc42 | `method` |
 | Claims | Consultivos, en dos sitios: local en `.git/beacon/` (visible entre worktrees, avisa al instante) y `owner` y `branch` en el registro (avisan al equipo); `ready` por rama | `method`, `layout` |

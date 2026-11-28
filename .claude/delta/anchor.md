@@ -20,7 +20,10 @@ La obediencia a las instrucciones decae a lo largo de la sesión, y reorganizar 
 | Inicio y reanudación de sesión | `beacon hook start` (el `brief`) | El agente empieza con la meta, los bloqueos y los rojos sin pedirlos |
 | **Tras compactar el contexto** (y tras `/clear`) | `beacon hook start` (el `brief`) | La compactación borra el `brief`; sin esto el agente sigue sin saber lo que sabía |
 | **Antes de editar un archivo** | `beacon hook edit` (el `context --hook`) | El contexto que aplica llega justo cuando se necesita, no solo al principio |
+| **Antes de un comando de shell** | `beacon hook guard` | **Guarda el guardia:** niega los comandos que se saltan el pre-commit (`git commit --no-verify` o `-n`, `core.hooksPath`, tocar `.git/hooks`). Solo Claude Code; el chequeo real sigue siendo el hook de git |
 | Cierre de sesión | **No se instala.** Recordatorio de `beacon check` y `beacon attest` | `Stop` dispara al terminar cada respuesta, no la sesión, y `attest` llega en la Fase 4. Se retoma entonces |
+
+**El guardia (`hook guard`):** un `PreToolUse` sobre `Bash|PowerShell` que mira el texto del comando y responde `permissionDecision: deny` con la razón, que el modelo lee. Se instala con los hooks mientras no se salte `precommit`. **Límite:** solo ve el texto; un script, `python -c` o `bash -c` lo esquivan. Es un cinturón, no una cerradura: ataja el caso frecuente de un agente al que el pre-commit le bloquea el commit y "lo resuelve" con `--no-verify`. La garantía real sigue en el CI y en la revisión de la persona. Probado con Claude Code (2026-11-28): el comando no se ejecutó y el modelo recibió el motivo.
 
 Reglas de la inyección antes de editar, para que no se vuelva ruido:
 

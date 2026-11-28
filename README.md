@@ -9,7 +9,7 @@ beacon/
 ├─ .claude/
 │  ├─ delta/                    # base de conocimiento
 │  └─ rules/                    # convenciones del proyecto
-├─ .github/workflows/           # CI
+├─ .github/workflows/           # CI de este repo
 ├─ cmd/beacon/main.go           # punto de entrada del binario
 ├─ testing/
 │  ├─ integration/              # pruebas del binario real, un archivo por comando
