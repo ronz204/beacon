@@ -98,3 +98,32 @@ func removeSkill(t *testing.T, root, name string) {
 		t.Fatal(err)
 	}
 }
+
+func TestACapabilityWithOnlyProposedPromisesPointsToElicit(t *testing.T) {
+	root := utilities.NewRepository(t)
+	utilities.Beacon(t, root, "install", "--approve")
+
+	payload := `{"type":"capability","record":{"name":"Rounding",` +
+		`"intent":"Totals round to whole cents.",` +
+		`"promises":[{"text":"A basket of 10001 cents is charged 9001.",` +
+		`"check":{"manual":"Open the basket and read the total"},` +
+		`"status":"proposed"}]}}`
+
+	saved := record(t, root, sampleAgent, payload)
+	after := briefSkills(t, root)
+
+	if saved.Code != 0 || !hasKind(after.Signals, "unshaped") {
+		t.Fatalf("saved %+v, signals %+v", saved, after.Signals)
+	}
+	if hasKind(after.Signals, "no_goal") {
+		t.Errorf("the project has a goal: %+v", after.Signals)
+	}
+
+	pointed := false
+	for _, line := range after.Skills {
+		pointed = pointed || strings.Contains(line, "not shaped yet")
+	}
+	if !pointed {
+		t.Errorf("skills = %v", after.Skills)
+	}
+}

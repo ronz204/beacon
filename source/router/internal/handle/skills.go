@@ -18,6 +18,14 @@ var pointers = map[string]skillPointer{
 		skill:  "elicit",
 		covers: "an open question that blocks work",
 	},
+	"no_goal": {
+		skill:  "elicit",
+		covers: "a product that is not shaped yet",
+	},
+	"unshaped": {
+		skill:  "elicit",
+		covers: "a product that is not shaped yet",
+	},
 	"red": {
 		skill:  "locate",
 		covers: "a red promise",

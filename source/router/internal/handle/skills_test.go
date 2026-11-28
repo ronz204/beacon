@@ -61,3 +61,18 @@ func TestASkillThatIsNotInstalledIsNeverNamed(t *testing.T) {
 		t.Errorf("pointers = %q", got)
 	}
 }
+
+func TestTheShapeSignalsShareOneLine(t *testing.T) {
+	root := installSkills(t, "elicit")
+	signals := []spider.Signal{
+		{Kind: "no_goal"},
+		{Kind: "unshaped", Record: "bc-0006"},
+	}
+
+	got := skillPointers(root, signals)
+
+	want := []string{"beacon-elicit covers a product that is not shaped yet"}
+	if !slices.Equal(got, want) {
+		t.Errorf("pointers = %q", got)
+	}
+}
