@@ -145,7 +145,7 @@ El benchmark de fricción (`survey` 7.6) suma la condición E: C más `core`. La
 
 ## Compilar rules en comprobaciones
 
-Lo que el binario o el CI pueden comprobar no debería quedarse en prosa: el formato de commit (hook `commit-msg` de Snares), el nombre de rama (pre-commit), el largo de línea (ejecutor con un linter) y los imports del dominio (ejecutor). Cada una se vuelve una promesa con ejecutor, y la rule se reduce al juicio. `secure` va con reglas `deny` y hooks. Lo que sigue siendo juicio (el idioma de los mensajes, el diseño) queda como prosa. Es el último paso del plan.
+Lo que el binario o el CI pueden comprobar no debería quedarse en prosa: el formato de commit (hook `commit-msg` de Snares), el nombre de rama (pre-commit), el largo de línea (ejecutor con un linter) y los imports del dominio (ejecutor). Cada una se vuelve una promesa con ejecutor, y la rule se reduce al juicio. `secure` va con reglas `deny` y hooks. Lo que sigue siendo juicio (el idioma de los mensajes, el diseño) queda como prosa. **Hecho en K10:** las cuatro comprobaciones (commit, rama, largo de línea y dominio de Go) están en Snares y se describen en `snares`; el CI y `secure` quedan pendientes. Las rules en prosa no se acortaron.
 
 ## Límites
 
