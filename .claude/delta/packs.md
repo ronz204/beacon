@@ -151,23 +151,15 @@ Lo que el binario o el CI pueden comprobar no debería quedarse en prosa: el for
 
 - Skills y rules son recordatorio, no garantía: la obediencia decae durante la sesión (`survey`, E7 y E8). Las garantías siguen en las capas 1 y 2 de `design`.
 - Las compuertas de `refute` (tope de ciclos) y de `locate` (tope de intentos) son prosa y no se pueden comprobar.
-- `paths:` en rules es de Claude Code; Cursor y Copilot tienen su equivalente (sección "Otros agentes"), y Codex, Gemini y OpenCode no tienen rules por ruta, así que sus rules no se instalan.
+- `paths:` en rules es de Claude Code; Cursor tiene su equivalente (sección "Cursor").
 - Las rules en prosa siguen ahí aunque Snares compruebe parte de ellas, y el CI aún no corre esas comprobaciones.
 - Sin piloto completo no hay prueba de que los packs mejoren resultados; las 40 sesiones del piloto parcial con `haiku` no mostraron ni mejora ni daño legibles.
 
-## Otros agentes
+## Cursor
 
-Las rules y skills de Claude Code son el formato de origen; los demás agentes reciben lo que su documentación admite. Un agente solo se instala si su carpeta ya está en el repo (`.cursor`, `.github/copilot-instructions.md` o `.github/instructions`, `.codex` o `.agents`, `.gemini`), y `--uninstall` los alcanza a todos. Ninguno recibe hooks todavía (Fase 6).
+Además de Claude Code, solo Cursor recibe packs (decidido el 2026-11-28). Las rules de Claude Code son el formato de origen. Cursor recibe cada rule como `.cursor/rules/beacon-<nombre>.mdc` con `description` (el título), `globs` (los `paths:`, separados por comas) y `alwaysApply` (verdadero si la rule no tiene `paths:`). Las skills no se instalan: Cursor las lee de `.claude/skills`. Solo se instala si ya existe `.cursor`, y `--uninstall` lo alcanza aunque la carpeta haya desaparecido. Sin hooks todavía (Fase 6).
 
-| Agente | Rules | Skills | Verificado |
-|---|---|---|---|
-| Cursor | `.cursor/rules/beacon-<nombre>.mdc` con `description`, `globs` (lista separada por comas) y `alwaysApply` | Las lee de `.claude/skills` (no se instala nada más) | Frontmatter y `.mdc` por documentación y fuentes de terceros; skills por búsqueda; las páginas oficiales no se pudieron leer |
-| Copilot | `.github/instructions/beacon-<nombre>.instructions.md` con `applyTo` (comas) | Lee `.claude/skills`; no hay campo para ocultarlas al modelo | Documentación oficial leída (2026-11-28) |
-| Codex | No tiene rules por ruta | `.agents/skills/beacon-<nombre>/SKILL.md` | `.agents/skills` y `agents/openai.yaml` por búsqueda; las páginas se redirigieron y no se leyeron |
-| Gemini CLI | No tiene rules por ruta | `.agents/skills/beacon-<nombre>/SKILL.md` | Documentación en GitHub leída |
-| OpenCode | `AGENTS.md` y `CLAUDE.md` | Lee `.claude/skills` y respeta `disable-model-invocation` | Documentación oficial leída |
-
-**Límites:** `.gitattributes` solo fija LF para los archivos de `.claude/`, no para los de los demás agentes; a Codex no se le pueden ocultar `tailor` y `refute` al modelo (haría falta `agents/openai.yaml`, un archivo sin marca de huella, que `install` no sabe gestionar); una skill puede aparecer dos veces si el agente lee `.claude/skills` y `.agents/skills`; no se probó ninguno de estos agentes en una sesión real; los hooks y las comprobaciones de Snares siguen siendo de Claude Code y de git.
+**Límites:** el formato `.mdc` sale de resultados de búsqueda y fuentes de terceros, porque las páginas oficiales de Cursor no se pudieron leer (2026-11-28); no se probó en una sesión real de Cursor; `.gitattributes` solo fija LF para `.claude/`; a Cursor no se le puede ocultar `tailor` ni `refute` al modelo.
 
 ## Lo aprendido de otras colecciones
 
@@ -186,9 +178,5 @@ Un registro o instalador de skills de terceros, un lenguaje de plantillas propio
 - Osmani: <https://github.com/addyosmani/agent-skills>
 - Anthropic: <https://github.com/anthropics/skills>
 - Claude Code: <https://code.claude.com/docs/en/skills.md>, <https://code.claude.com/docs/en/memory.md> y <https://code.claude.com/docs/en/hooks.md>
-- Copilot: <https://docs.github.com/en/copilot/concepts/agents/about-agent-skills> y <https://docs.github.com/en/copilot/reference/custom-instructions-support>
-- Gemini CLI: <https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md>
-- OpenCode: <https://opencode.ai/docs/rules/> y <https://opencode.ai/docs/skills/>
-- Codex: <https://developers.openai.com/codex/skills>
 - Cursor: <https://cursor.com/docs/rules>
 - Saturación de skills: <https://developer.microsoft.com/blog/stop-skillmaxxing-save-your-tokens/> y <https://arxiv.org/html/2603.29919>

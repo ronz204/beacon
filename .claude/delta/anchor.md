@@ -30,18 +30,18 @@ Reglas de la inyección antes de editar, para que no se vuelva ruido:
 - **Sin consultas a git:** corre antes de cada edición, así que solo lee los registros. La deriva y la frescura llegan por el `brief` al empezar y tras compactar, y por `doctor`.
 - Se mide: el binario cuenta cuánto se inyectó y cuántas veces, y el benchmark compara con y sin esta reinyección (`status`).
 
-**Qué eventos existen varía por agente y cambia rápido.** Codex lista `SessionStart`, `Stop`, `UserPromptSubmit`, `PreCompact`, `PostCompact` y `SessionEnd`; para Claude Code y Cursor hay que verificar al implementar cada adaptador qué hook sirve antes de editar y tras compactar (el hook de inicio de Claude Code distingue el arranque, la reanudación y la compactación según su documentación, a confirmar). Si un agente no tiene el evento, ese momento queda cubierto solo por la guía del método.
+**Qué eventos existen varía por agente y cambia rápido.** Para Cursor hay que verificar al implementar cada adaptador qué hook sirve antes de editar y tras compactar (el hook de inicio de Claude Code distingue el arranque, la reanudación y la compactación según su documentación, a confirmar). Si un agente no tiene el evento, ese momento queda cubierto solo por la guía del método.
 
 ## Instalación
 
 - Bloques **gestionados e idempotentes**: marcados, se reescriben sin duplicarse.
 - Al actualizar o desinstalar, borra **solo lo que coincide byte a byte** con lo instalado; lo que la persona editó se conserva. Los archivos enteros de los packs no son bloques: su huella en el encabezado decide si alguien los editó (`packs`).
-- `beacon install` detecta qué agentes hay en el repo: Claude Code siempre, y los demás solo si ya existe su carpeta (`.cursor`, `.github/copilot-instructions.md` o `.github/instructions`, `.codex`, `.agents`, `.gemini`). `--uninstall` los alcanza a todos.
+- `beacon install` detecta qué agentes hay en el repo: Claude Code siempre, y Cursor solo si ya existe `.cursor`. `--uninstall` alcanza a los dos.
 - **`--preview`:** muestra qué archivos crearía o cambiaría y cómo quedarían, sin tocar nada.
 - **Copia de seguridad:** antes de modificar un archivo existente guarda una copia en `.git/beacon/backups/` (`layout`). Así una instalación que sale mal se deshace y no depende de que el archivo estuviera en git.
 - **Saltos de línea:** agrega `.beacon/** text eol=lf` a `.gitattributes`, para que en Windows los registros no aparezcan como modificados (`layout`). Con los packs agrega también `.claude/rules/beacon-*` y `.claude/skills/beacon-*/**`, porque desinstalar compara byte a byte (`packs`).
-- **Solo toca archivos del repo** (`CLAUDE.md`, `AGENTS.md`, `.gitattributes`, `.claude/rules/`, `.claude/skills/`, `.agents/skills/`, `.cursor/rules/`, `.github/instructions/`, `.git/hooks/commit-msg`, la configuración de permisos del proyecto). Lo que haga falta en la configuración de usuario del agente lo **imprime** para que la persona decida.
-- Termina con un **resumen** de lo cambiado y de lo que el agente pide revisar, por ejemplo los hooks nuevos de Codex, que hay que confiar desde `/hooks`.
+- **Solo toca archivos del repo** (`CLAUDE.md`, `AGENTS.md`, `.gitattributes`, `.claude/rules/`, `.claude/skills/`, `.cursor/rules/`, `.git/hooks/commit-msg`, la configuración de permisos del proyecto). Lo que haga falta en la configuración de usuario del agente lo **imprime** para que la persona decida.
+- Termina con un **resumen** de lo cambiado y de lo que el agente pide revisar, si el agente pide confiar los hooks nuevos.
 
 ## Bloque de guía del método
 
@@ -67,29 +67,14 @@ When Beacon blocks something, its message says exactly what to do. Follow it.
 
 ## Agentes
 
-**Primera ola (Fase 3):** Claude Code, con hooks y packs. **Packs en la segunda ola (hecho en la Fase 4b):** Cursor, Copilot, Codex, Gemini CLI y OpenCode reciben rules o skills, sin hooks (`packs`). **Hooks de la segunda ola (Fase 6):** Codex, Cursor, OpenCode, Gemini CLI, Copilot. Las filas de la tabla de abajo son notas de investigación, a verificar al implementar cada adaptador.
+**Solo Claude Code y Cursor** (decidido el 2026-11-28). **Claude Code:** guía, hooks, permisos y packs. **Cursor:** la guía por `AGENTS.md` y las rules de los packs como `.mdc` (sus skills las lee de `.claude/skills`); sus hooks (`hooks.json`) quedan para la Fase 6. Codex, Copilot, Gemini CLI y OpenCode se probaron en la Fase 4b y se quitaron: la guía de `AGENTS.md` los sirve sin que Beacon instale nada más, y quien los use puede pedirlos de nuevo (el historial de git guarda los adaptadores y las notas de investigación).
 
 | Agente | Instrucciones | Notas |
 |---|---|---|
 | Claude Code | `CLAUDE.md`; lee `AGENTS.md` solo si no hay `CLAUDE.md` (desde v2.1.277, no en Bedrock, Vertex ni Foundry) | Poner el bloque en `AGENTS.md` y que `CLAUDE.md` lo importe con `@AGENTS.md` |
-| Codex | `AGENTS.md` (tope de 32 KiB en el primer turno) | Hooks soportados, ver abajo |
 | Cursor | `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/*.mdc` | `hooks.json` |
-| OpenCode | `AGENTS.md` primario, `CLAUDE.md` de respaldo; campo `instructions` | — |
-| Gemini CLI | `GEMINI.md` (configurable) | Hooks desde v0.26 |
-| Copilot | `.github/copilot-instructions.md` | — |
 
 Las capacidades de cada agente cambian rápido: verificar contra su documentación al implementar cada adaptador, incluido su mecanismo de permisos (paso 3 de "Qué instala") y qué eventos de hook existen (sección "Hooks y reinyección"). Además, el bloque de guía se prueba **agente por agente**, porque el cumplimiento de las mismas instrucciones varía entre agentes (`survey`, E8).
-
-### Hooks de Codex
-
-Verificado el 2026-11-22 en la documentación de Codex (developers.openai.com/codex/hooks):
-
-- Se declaran en `<repo>/.codex/hooks.json` o en tablas `[hooks]` de `<repo>/.codex/config.toml`; también existen las versiones de usuario en `~/.codex/`.
-- Eventos útiles para Beacon: `SessionStart` (con matcher `startup|resume`), `Stop`, y para la reinyección `PreCompact` y `PostCompact`. También existen `UserPromptSubmit` y `SessionEnd`. No verifiqué si hay un evento antes de editar archivos.
-- Los comandos corren con el directorio de la sesión como cwd. Conviene resolver la ruta desde la raíz de git (`git rev-parse --show-toplevel`), porque Codex puede lanzarse desde un subdirectorio.
-- Codex pide revisar y confiar los hooks nuevos o modificados desde `/hooks`. Instalar o actualizar el hook de Beacon exige ese paso, y `beacon install` debe avisarlo.
-- El hook de `SessionStart` llama al **CLI** (`beacon brief`).
-- Un usuario reportó (issue #35863 del repo de Codex) que en Codex Desktop un hook de `SessionStart` aparece en la interfaz pero no se ejecuta. Es coherente con la regla de que los hooks son recordatorio y no garantía (`design`).
 
 ### Hooks de Claude Code
 
