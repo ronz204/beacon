@@ -1,6 +1,6 @@
 # Packs
 
-Las rules y skills propias de Beacon, que Anchor instala en cada agente. Aprobado el 2026-11-27 y **construido** (Fase 4b, cerrada el 2026-11-28; `status`): la mecánica de instalación, `packs:` en `config.yaml`, las once rules (`record`, `pledge`, `frugal`, `locale`, `vendor`, `commit`, `branch`, `format`, `errors`, `secure` y `domain`, las tres últimas por lenguaje), las nueve skills (`elicit`, `ensure`, `locate`, `finish`, `digest`, `tailor`, `review`, `refute` y `divide`), las señales con `doctor`, las comprobaciones de Snares y el soporte de otros agentes. **Lo que falta es medir:** el piloto completo del benchmark no se ha corrido. Lo no confirmado dice **Propuesta**.
+Las rules y skills propias de Beacon, que Anchor instala en cada agente. Aprobado el 2026-11-27 y **construido** (Fase 4b, cerrada el 2026-11-28; `status`): la mecánica de instalación, `packs:` en `config.yaml`, las once rules (`record`, `pledge`, `frugal`, `locale`, `vendor`, `commit`, `branch`, `format`, `errors`, `secure` y `domain`, las tres últimas por lenguaje), las siete skills (`elicit`, `scribe`, `ensure`, `locate`, `review`, `refute` y `tailor`), las señales con `doctor`, las comprobaciones de Snares y el soporte de otros agentes. **Lo que falta es medir:** el piloto completo del benchmark no se ha corrido. Lo no confirmado dice **Propuesta**.
 
 ## Qué son
 
@@ -12,7 +12,7 @@ Un **pack** es un grupo con nombre de rules y skills. Moldean el comportamiento 
 
 | Pack | Contenido | Por defecto |
 |---|---|---|
-| `core` | Rules `record`, `pledge`, `frugal`, `locale` y `vendor`; las tres ligadas al stack (`format`, `errors`, `secure`) cuando hay binding; las nueve skills | Sí |
+| `core` | Rules `record`, `pledge`, `frugal`, `locale` y `vendor`; las tres ligadas al stack (`format`, `errors`, `secure`) cuando hay binding; las siete skills | Sí |
 | `git` | Rules `commit` y `branch`, y los `deny` de `git push` y `git pull` en los permisos | Solo con `--pack git` |
 | `arch` | Rule `domain`: dominio puro que solo mira hacia adentro | Solo con `--pack arch` |
 
@@ -23,7 +23,7 @@ Un **pack** es un grupo con nombre de rules y skills. Moldean el comportamiento 
 | Pieza | Carga | Tope |
 |---|---|---|
 | Rule con `paths:` | Solo al tocar archivos que coinciden | 40 líneas |
-| Skill | Bajo demanda; solo su descripción ocupa contexto | 60 líneas; descripción de unos 120 caracteres (cifra a medir) |
+| Skill | Bajo demanda; solo su descripción ocupa contexto | 90 líneas; descripción de hasta 140 caracteres |
 
 `domain` es la única excepción de tamaño documentada (87 líneas hoy), porque carga solo al tocar el dominio.
 
@@ -88,23 +88,23 @@ packs:
 
 Una rule sin `paths:` carga al empezar la sesión, y una con `paths:` carga cuando el agente lee o edita un archivo que coincide (documentación de Claude Code). `commit` y `branch` no llevan `paths:`; las demás usan los de su binding. Si el YAML del encabezado no se puede leer, la rule queda sin `paths:` y carga siempre, así que una prueba renderiza cada rule y comprueba el encabezado.
 
-## Las skills (9)
+## Las skills (7)
+
+Cada skill sigue el esqueleto de D8 (cuándo, pasos, compuerta, alarmas, cierre) y lleva el conocimiento del proyecto dentro: los registros y sus campos, la guía de redacción de promesas (`pledge`), los cuatro estados de verificación y el orden de revisión. Hasta 90 líneas y descripción de hasta 140 caracteres.
 
 | Skill | Qué hace | Compuerta |
 |---|---|---|
-| `elicit` | Entrevista de una pregunta a la vez; cada respuesta se vuelve `decision`, `question` o promesa `proposed` | No se construye mientras `beacon ready` muestre un trabajo bloqueado por una pregunta abierta |
-| `ensure` | La promesa primero, luego el test rojo y el verde | `beacon check <id>`; el test cita el id |
-| `locate` | Causa raíz antes de arreglar; tras 3 arreglos fallidos se registra una `question`; la regresión queda como promesa | `beacon check` pasa de rojo a verde |
-| `finish` | Ninguna afirmación de "listo" sin evidencia fresca; luego una promesa manual a la vez | `beacon check` y `beacon attest` |
-| `digest` | Escribir para que otra persona entienda: qué, por qué y cómo; cada afirmación cita un id o un `archivo:línea` | Cada id citado resuelve con `beacon get` |
-| `tailor` | Ajusta los packs al stack: propone el binding como cambio de `config.yaml`, no escribe rules | `beacon record` con el sí de la persona y `beacon doctor` |
-| `review` | Revisa el diff contra promesas y `nongoals`; también cubre recibir feedback: verificar antes de aplicar | `beacon diff` y `beacon verify` |
-| `refute` | Un revisor con contexto limpio ataca una decisión no trivial, hasta 3 ciclos; el resultado es una `decision` con sus `rejected` | `beacon record`; el tope de ciclos es prosa, no se puede comprobar |
-| `divide` | Parte un `work` en tareas con un resultado comprobable y sus `blocks` | `beacon doctor` valida la jerarquía y `beacon ready` muestra qué sigue |
+| `elicit` | **Entrevista de producto**, de una pregunta a la vez, que sube por la escalera meta, capability, promesa, decisión y pregunta. Insiste hasta que cada promesa tenga una entrada y una salida concretas, pregunta qué queda fuera (`nongoals`) y qué se descartó (`rejected`), y parte un trabajo grande en `work` y tareas con `blocks` | No se construye mientras `beacon ready` muestre un bloqueo; cada respuesta que dura se registra antes de la siguiente pregunta |
+| `scribe` | **Escritor técnico de todos los registros** de Spider: meta, capability, promesa, decisión, pregunta, guide, work y tarea, y también resúmenes, relevos y PR. Reglas por tipo, antes y después de promesas, un hecho en un solo registro | Un lector sin contexto puede decir si la promesa se cumple; cada id citado resuelve con `beacon get` |
+| `ensure` | Test primero y, al cerrar, la prueba: `verify`, `check`, estados reales (Holds, Attested, Unverified, Violated), promesas manuales de una en una y casos de UI | El test cita el id y falló antes de pasar; ningún "listo" sin un check de esta sesión |
+| `locate` | Causa raíz antes de arreglar: clasifica el rojo (código, test, entorno, intermitente, promesa), reproduce, mira qué cambió (`git bisect`), traza hacia atrás y prueba una hipótesis; tras 3 arreglos fallidos se registra una `question` | `beacon check` pasa de rojo a verde y la regresión queda como promesa |
+| `review` | Revisa el diff en orden (contrato, alcance, prueba, bordes, forma) con severidad, y verifica el feedback antes de aplicarlo | `beacon diff` y `beacon verify` corridos en la sesión |
+| `refute` | Un revisor con contexto limpio ataca una decisión no trivial (hasta 3 ciclos); el resultado es una `decision` con sus `rejected` | `beacon record`; el tope de ciclos es prosa |
+| `tailor` | Ajusta los packs: propone el cambio a `packs:` de `config.yaml` y no escribe rules | `beacon record` con el sí de la persona y `beacon doctor` |
 
-`elicit` y `digest` se escriben desde cero; si la persona encuentra sus skills antiguas de Delta, se ajustan.
+**Cambios del 2026-11-28:** de nueve a siete. `finish` pasó a `ensure` (la guía ya pedía comprobar antes de terminar), `divide` a `elicit` (partir el trabajo sigue a aclarar lo que falta) y `digest` creció hasta ser `scribe`, que cubre todos los registros. `install` retira las tres antiguas si nadie las editó (`catalog.Superseded`). Las nuevas no se han medido, solo se probó que `elicit` y `locate` se invocan.
 
-**Invocación:** el modelo puede invocar `elicit`, `ensure`, `locate`, `finish`, `digest`, `review` y `divide`. `tailor` y `refute` llevan `disable-model-invocation: true` y solo las invoca la persona: `tailor` cambia la configuración y `refute` lanza un revisor aparte que gasta tokens. Medido (una corrida por caso): `tailor` y `refute`, con `disable-model-invocation`, **no aparecen** en el listado del modelo, así que no gastan contexto, y la persona sí las invoca con `/beacon-tailor` y `/beacon-refute`; las otras siete sí aparecen. El costo de las nueve descripciones es bajo: el listado admite hasta 1.536 caracteres por entrada y usa el 1% de la ventana de contexto, y el tope de estas es de unos 120.
+**Invocación:** el modelo puede invocar `elicit`, `scribe`, `ensure`, `locate` y `review`. `tailor` y `refute` llevan `disable-model-invocation: true` y solo las invoca la persona: `tailor` cambia la configuración y `refute` lanza un revisor aparte que gasta tokens. Medido (una corrida por caso): `tailor` y `refute`, con `disable-model-invocation`, **no aparecen** en el listado del modelo, así que no gastan contexto, y la persona sí las invoca con `/beacon-tailor` y `/beacon-refute`; las otras siete sí aparecen. El costo de las siete descripciones es bajo: el listado admite hasta 1.536 caracteres por entrada y usa el 1% de la ventana de contexto, y el tope de estas es de unos 120.
 
 ## Señales que apuntan a skills
 
@@ -117,9 +117,9 @@ El texto de la skill no se inyecta: solo una línea con su nombre, para no satur
 | Pregunta abierta que bloquea trabajo | `/beacon-elicit` |
 | Promesa con ejecutor aún sin test | `/beacon-ensure` |
 | Promesa `Violated` | `/beacon-locate` |
-| Promesas manuales pendientes tras cambiar código | `/beacon-finish` |
+| Promesas manuales pendientes tras cambiar código | `/beacon-ensure` |
 | Cambio de nivel 3 o diff grande | `/beacon-review` |
-| `work` grande sin tareas | `/beacon-divide` |
+| `work` grande sin tareas | `/beacon-elicit` |
 | Decisión desactualizada (`stale`) | `/beacon-refute` |
 | Packs sin binding para el stack | `/beacon-tailor` (lo dice `doctor`) |
 
