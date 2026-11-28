@@ -16,7 +16,7 @@ const (
 	ConditionGuide      Condition = "B"
 	ConditionFull       Condition = "C"
 	ConditionNoReinject Condition = "D"
-	ConditionCatalog      Condition = "E"
+	ConditionCatalog    Condition = "E"
 
 	ablationPrefix = "E-"
 )

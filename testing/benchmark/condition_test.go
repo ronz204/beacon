@@ -23,7 +23,7 @@ func TestConditionsInstallWhatTheProtocolSays(t *testing.T) {
 		benchmark.ConditionGuide:      {true, 0, 0},
 		benchmark.ConditionFull:       {true, 2, 1},
 		benchmark.ConditionNoReinject: {true, 1, 0},
-		benchmark.ConditionCatalog:      {true, 2, 1},
+		benchmark.ConditionCatalog:    {true, 2, 1},
 	}
 
 	for condition, want := range cases {
