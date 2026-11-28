@@ -19,6 +19,7 @@ const (
 	hookInputLimit = 1 << 20
 	hookStart      = "start"
 	hookEdit       = "edit"
+	hookGuard      = "guard"
 )
 
 func Hook(printer *output.Printer) *cobra.Command {
@@ -62,6 +63,9 @@ func runHook(
 	if input.Skip {
 		return nil
 	}
+	if event == hookGuard {
+		return guardHook(printer, agent, input)
+	}
 
 	project, err := spider.Locate(workingDirectory(input))
 	if err != nil {
@@ -89,6 +93,23 @@ func runHook(
 	noted := project.NoteAgent(ctx, agent, input.Session)
 
 	return errors.Join(counted, noted)
+}
+
+func guardHook(
+	printer *output.Printer,
+	agent string,
+	input anchor.HookInput,
+) error {
+	reason := anchor.GuardReason(input.Command)
+
+	rendered, err := anchor.RenderHook(agent, hookGuard, reason)
+	if err != nil {
+		return err
+	}
+
+	_, err = printer.Stdout.Write(rendered)
+
+	return err
 }
 
 func injectedLines(text string) int {

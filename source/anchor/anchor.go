@@ -4,14 +4,11 @@ import (
 	"context"
 	"io/fs"
 	"os/exec"
-	"runtime/debug"
-	"strings"
 
 	"github.com/ronz204/beacon/source/anchor/internal/action"
 	"github.com/ronz204/beacon/source/anchor/internal/agents"
 	"github.com/ronz204/beacon/source/anchor/internal/agents/claude"
 	"github.com/ronz204/beacon/source/anchor/internal/agents/git"
-	"github.com/ronz204/beacon/source/anchor/internal/agents/github"
 	"github.com/ronz204/beacon/source/anchor/internal/assets"
 	"github.com/ronz204/beacon/source/anchor/internal/domain/blocks"
 	"github.com/ronz204/beacon/source/anchor/internal/driver/catalog"
@@ -24,7 +21,6 @@ type Anchor struct {
 	lookup   func(string) (string, error)
 	catalog  catalog.Catalog
 	hookPath string
-	pinned   bool
 }
 
 func New(ctx context.Context, directory string) (Anchor, error) {
@@ -43,12 +39,6 @@ func New(ctx context.Context, directory string) (Anchor, error) {
 		return Anchor{}, err
 	}
 
-	version, pinned := buildVersion()
-	workflow, err := github.Contribute(version)
-	if err != nil {
-		return Anchor{}, err
-	}
-
 	source, err := fs.Sub(assets.Common, commonRoot)
 	if err != nil {
 		return Anchor{}, err
@@ -63,28 +53,11 @@ func New(ctx context.Context, directory string) (Anchor, error) {
 				claude.Agent{},
 			},
 			Git: hook,
-			CI:  map[string]agents.Contribution{github.Name: workflow},
 		},
 		lookup:   exec.LookPath,
 		catalog:  catalog.New(source),
 		hookPath: repo.HookPath(),
-		pinned:   pinned,
 	}, nil
-}
-
-func buildVersion() (string, bool) {
-	info, ok := debug.ReadBuildInfo()
-	if !ok {
-		return latestVersion, false
-	}
-
-	version := info.Main.Version
-	unusable := version == "" || version == "(devel)"
-	if unusable || strings.HasSuffix(version, "+dirty") {
-		return latestVersion, false
-	}
-
-	return version, true
 }
 
 func sharedContribution() (agents.Contribution, error) {

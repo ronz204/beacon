@@ -240,3 +240,62 @@ func TestHookFindsTheProjectFromASubdirectory(t *testing.T) {
 		t.Errorf("code %d, stdout %q", result.Code, result.Stdout)
 	}
 }
+
+type guardReply struct {
+	Specific struct {
+		EventName string `json:"hookEventName"`
+		Decision  string `json:"permissionDecision"`
+		Reason    string `json:"permissionDecisionReason"`
+	} `json:"hookSpecificOutput"`
+}
+
+func guardPayload(t *testing.T, root, tool, command string) string {
+	t.Helper()
+
+	return hookPayload(t, map[string]any{
+		"session_id": "sample-session",
+		"cwd":        root,
+		"tool_name":  tool,
+		"tool_input": map[string]any{"command": command},
+	})
+}
+
+func TestTheGuardDeniesACommitThatSkipsTheHook(t *testing.T) {
+	root := newBareRepository(t)
+
+	for _, tool := range []string{"Bash", "PowerShell"} {
+		stdin := guardPayload(t, root, tool, `git commit --no-verify -m "x"`)
+		result := runHook(t, root, "guard", stdin)
+
+		var reply guardReply
+		if err := json.Unmarshal([]byte(result.Stdout), &reply); err != nil {
+			t.Fatalf("%s: %v\n%s", tool, err, result.Stdout)
+		}
+
+		if result.Code != 0 || reply.Specific.Decision != "deny" ||
+			reply.Specific.EventName != "PreToolUse" ||
+			!strings.Contains(reply.Specific.Reason, "pre-commit") {
+			t.Errorf("%s: code %d, reply %+v", tool, result.Code, reply)
+		}
+	}
+}
+
+func TestTheGuardStaysSilentForOrdinaryCommandsAndOtherTools(t *testing.T) {
+	root := newBareRepository(t)
+
+	cases := []string{
+		guardPayload(t, root, "Bash", `git commit -m "feat(anchor): add it"`),
+		guardPayload(t, root, "Bash", `go test ./...`),
+		guardPayload(t, root, "Read", `git commit --no-verify`),
+		`not json`,
+	}
+
+	for _, stdin := range cases {
+		result := runHook(t, root, "guard", stdin)
+
+		if result.Code != 0 || strings.TrimSpace(result.Stdout) != "" {
+			t.Errorf("stdin %s: code %d, stdout %q", stdin, result.Code,
+				result.Stdout)
+		}
+	}
+}

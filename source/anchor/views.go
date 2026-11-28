@@ -13,7 +13,6 @@ type InstallOptions struct {
 	Hooks      bool
 	Reinject   bool
 	Precommit  bool
-	CI         string
 	SkipPieces []string
 	Binding    CatalogBinding
 	Reconcile  bool
@@ -53,5 +52,6 @@ type HookInput struct {
 	Session string
 	Cwd     string
 	Path    string
+	Command string
 	Skip    bool
 }

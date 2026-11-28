@@ -24,7 +24,7 @@ const (
 	PartHooks      Part = "hooks"
 	PartReinject   Part = "reinject"
 	PartPrecommit  Part = "precommit"
-	PartCI         Part = "ci"
+	PartGuard      Part = "guard"
 	PartRule       Part = "rule"
 	PartSkill      Part = "skill"
 )
@@ -46,7 +46,6 @@ type Options struct {
 	Hooks     bool
 	Reinject  bool
 	Precommit bool
-	CI        string
 	Pieces    []Piece
 	Retired   []Piece
 }

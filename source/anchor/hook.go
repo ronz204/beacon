@@ -10,6 +10,10 @@ func hooks() action.Hooks {
 	return action.Hooks{Agents: []agents.Hooker{claude.Agent{}}}
 }
 
+func GuardReason(command string) string {
+	return action.GuardReason(command)
+}
+
 func ParseHook(agent, event string, stdin []byte) (HookInput, error) {
 	input, err := hooks().Parse(agent, event, stdin)
 	if err != nil {

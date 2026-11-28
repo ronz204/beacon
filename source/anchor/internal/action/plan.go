@@ -2,7 +2,6 @@ package action
 
 import (
 	"context"
-	"maps"
 	"slices"
 	"strings"
 
@@ -41,7 +40,6 @@ type Planner struct {
 	Shared agents.Contribution
 	Agents []agents.Agent
 	Git    agents.Contribution
-	CI     map[string]agents.Contribution
 }
 
 type step func(*workspace, context.Context, agents.Contribution) error
@@ -105,11 +103,6 @@ func (p Planner) extras(
 
 	if options.Precommit {
 		found = append(found, p.Git)
-	}
-	for _, name := range slices.Sorted(maps.Keys(p.CI)) {
-		if everything || name == options.CI {
-			found = append(found, p.CI[name])
-		}
 	}
 
 	return found

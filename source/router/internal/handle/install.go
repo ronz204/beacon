@@ -15,10 +15,6 @@ const (
 	skipHooks     = "hooks"
 	skipReinject  = "reinject"
 	skipPrecommit = "precommit"
-	ciGithub      = "github"
-	ciCode        = "ci_invalid"
-	ciMessage     = "--ci accepts only github"
-	ciHint        = "use --ci github or leave the flag out"
 )
 
 var skipParts = []string{skipHooks, skipReinject, skipPrecommit}
@@ -26,7 +22,6 @@ var skipParts = []string{skipHooks, skipReinject, skipPrecommit}
 func Install(printer *output.Printer) *cobra.Command {
 	var preview, uninstall, approve bool
 	var skip []string
-	var ci string
 
 	command := &cobra.Command{
 		Use:   "install",
@@ -36,10 +31,8 @@ func Install(printer *output.Printer) *cobra.Command {
 			command *cobra.Command,
 			_ []string,
 		) (output.Result, *output.Failure) {
-			options, failure := installOptions(preview, skip, ci)
-			if failure != nil {
-				return output.Result{}, failure
-			}
+			options := installOptions(preview, skip)
+			var failure *output.Failure
 
 			directory, err := os.Getwd()
 			if err != nil {
@@ -97,7 +90,6 @@ func Install(printer *output.Printer) *cobra.Command {
 	flags := command.Flags()
 	flags.BoolVar(&preview, "preview", false, "show the changes without writing")
 	flags.BoolVar(&uninstall, "uninstall", false, "remove what install added")
-	flags.StringVar(&ci, "ci", "", "add the CI workflow of a platform: github")
 	flags.StringSliceVar(
 		&skip,
 		"skip",
@@ -117,16 +109,7 @@ func Install(printer *output.Printer) *cobra.Command {
 func installOptions(
 	preview bool,
 	skip []string,
-	ci string,
-) (anchor.InstallOptions, *output.Failure) {
-	if ci != "" && ci != ciGithub {
-		return anchor.InstallOptions{}, &output.Failure{
-			Code:    ciCode,
-			Message: ciMessage,
-			Hint:    ciHint,
-		}
-	}
-
+) anchor.InstallOptions {
 	hooks := !slices.Contains(skip, skipHooks)
 
 	return anchor.InstallOptions{
@@ -134,9 +117,8 @@ func installOptions(
 		Hooks:      hooks,
 		Reinject:   hooks && !slices.Contains(skip, skipReinject),
 		Precommit:  !slices.Contains(skip, skipPrecommit),
-		CI:         ci,
 		SkipPieces: pieceNames(skip),
-	}, nil
+	}
 }
 
 func pieceNames(skip []string) []string {

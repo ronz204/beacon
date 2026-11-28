@@ -5,16 +5,18 @@ type Event string
 const (
 	EventStart Event = "start"
 	EventEdit  Event = "edit"
+	EventGuard Event = "guard"
 )
 
 func Events() []Event {
-	return []Event{EventStart, EventEdit}
+	return []Event{EventStart, EventEdit, EventGuard}
 }
 
 type HookInput struct {
 	Session string
 	Cwd     string
 	Path    string
+	Command string
 	Skip    bool
 }
 
