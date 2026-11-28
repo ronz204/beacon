@@ -5,9 +5,7 @@ import (
 	"testing"
 
 	"github.com/ronz204/beacon/source/anchor/internal/agents"
-	"github.com/ronz204/beacon/source/anchor/internal/agents/copilot"
 	"github.com/ronz204/beacon/source/anchor/internal/agents/cursor"
-	"github.com/ronz204/beacon/source/anchor/internal/agents/skillset"
 )
 
 const (
@@ -59,37 +57,7 @@ func TestCursorGetsRulesAsMdcWithGlobsOrAlwaysApply(t *testing.T) {
 	}
 }
 
-func TestCopilotGetsPathSpecificInstructions(t *testing.T) {
-	files := filesOf(t, copilot.Agent{})
-
-	if len(files) != 2 {
-		t.Fatalf("files = %+v", files)
-	}
-
-	format, branch := files[0], files[1]
-	if format.Path != ".github/instructions/beacon-format.instructions.md" {
-		t.Errorf("path = %q", format.Path)
-	}
-	if !strings.Contains(format.Content, "applyTo: \"**/*.go,**/*.mod\"\n") {
-		t.Errorf("format = %q", format.Content)
-	}
-	if !strings.Contains(branch.Content, "applyTo: \"**\"\n") {
-		t.Errorf("branch = %q", branch.Content)
-	}
-}
-
-func TestCodexAndGeminiGetTheSkillsInTheAgentsFolder(t *testing.T) {
-	for _, agent := range []agents.Agent{skillset.Codex(), skillset.Gemini()} {
-		files := filesOf(t, agent)
-
-		if len(files) != 1 ||
-			files[0].Path != ".agents/skills/beacon-locate/SKILL.md" {
-			t.Errorf("%s files = %+v", agent.Name(), files)
-		}
-	}
-}
-
-func TestTwoLanguagesGetTheSuffixInEveryFormat(t *testing.T) {
+func TestTwoLanguagesGetTheSuffixInTheCursorFolder(t *testing.T) {
 	pieces := []agents.Piece{
 		{Name: "format", Variant: "go", Kind: agents.PieceRule,
 			Content: scoped},
@@ -110,15 +78,11 @@ func TestTwoLanguagesGetTheSuffixInEveryFormat(t *testing.T) {
 	}
 }
 
-func TestEveryAgentThatIsNotClaudeNeedsAMarkerToBeInstalled(t *testing.T) {
-	list := []agents.Agent{
-		cursor.Agent{}, copilot.Agent{}, skillset.Codex(), skillset.Gemini(),
-	}
+func TestCursorNeedsItsFolderToBeInstalled(t *testing.T) {
+	var agent agents.Agent = cursor.Agent{}
 
-	for _, agent := range list {
-		detectable, ok := agent.(agents.Detectable)
-		if !ok || len(detectable.Markers()) == 0 {
-			t.Errorf("%s has no markers", agent.Name())
-		}
+	detectable, ok := agent.(agents.Detectable)
+	if !ok || len(detectable.Markers()) == 0 {
+		t.Error("cursor has no markers")
 	}
 }

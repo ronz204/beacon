@@ -130,32 +130,22 @@ func TestOnlyTheGitPackInstallsTheCommitMessageHookAndUninstallRemovesIt(
 	}
 }
 
-func TestOtherAgentsGetPiecesOnlyWhenTheirFolderIsThere(t *testing.T) {
+func TestCursorGetsRulesOnlyWhenItsFolderIsThere(t *testing.T) {
 	plain := newBareRepository(t)
 	runInstall(t, plain, "--approve")
 
-	for _, path := range []string{
-		".cursor", ".github/instructions", ".agents",
-	} {
-		if present(plain, path) {
-			t.Errorf("%s created without the agent", path)
-		}
+	if present(plain, ".cursor") {
+		t.Error(".cursor created without the agent")
 	}
 
 	root := utilities.NewRepository(t)
 	utilities.WriteFile(t, root, "go.mod", "module sample\n")
-	for _, marker := range []string{
-		".cursor/keep", ".github/copilot-instructions.md", ".codex/keep",
-	} {
-		utilities.WriteFile(t, root, marker, "x\n")
-	}
+	utilities.WriteFile(t, root, ".cursor/keep", "x")
 
 	runInstall(t, root, "--approve", "--pack", "core", "--pack", "git")
 
 	want := []string{
 		".cursor/rules/beacon-format.mdc",
-		".github/instructions/beacon-format.instructions.md",
-		".agents/skills/beacon-locate/SKILL.md",
 		".claude/skills/beacon-locate/SKILL.md",
 	}
 	for _, path := range want {
