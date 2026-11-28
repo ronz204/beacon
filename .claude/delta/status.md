@@ -33,7 +33,7 @@ El detalle de cada una vive en su archivo; aquí solo el mapa.
 | Jerarquía de tareas | `parent` apunta siempre al work raíz y la tarea padre sale del id; sin huérfanas, bloqueo heredado, trabajo en las hojas y sin `done` antes que las hijas | `ledger` |
 | Globs | Estilo doublestar (`*`, `**`, `?`, `{a,b}`), desde la raíz del repo y sin negaciones; las llaves se expanden antes de comparar, con un máximo de 64 combinaciones | `ledger` |
 | Actor | Persona en una terminal: `human:<user.name de git>`. Sin terminal: `via` es `agent:<nombre>` del último hook del worktree (24 h) o `agent:unknown`; `BEACON_ACTOR` es un override opcional que nadie instala; `approved: {by, at, via}`. Decidido el 2026-11-26. Es un marcado, no una prueba | `ledger`, `deltas` |
-| `config.yaml` | Claves: `schema`, `runners` (con `baseline` opcional en los visuales), `review`, `limits` (`guide`, `brief`, `hook`), `agents`, `packs`. Nivel 3 para `runners`, `schema` y `packs` | `ledger`, `deltas` |
+| `config.yaml` | Claves: `schema`, `runners` (con `baseline` opcional en los visuales), `review`, `limits` (`guide`, `brief`, `hook`), `agents`, `catalog`. Nivel 3 para `runners`, `schema` y `catalog` | `ledger`, `deltas` |
 | Carga en memoria | Validada con benchmark en Go: 500 archivos en unos 100 ms, 5.000 en unos 0,5 a 0,8 s | `layout` |
 | Consultas a git | En lote (una por commit base y una de frescura), nunca una por promesa; de 5 a 60 ms | `layout`, `spider` |
 | Tipos de registro | goal, capability (con promesas), decision, question, guide, work, task | `ledger` |
@@ -60,7 +60,7 @@ El detalle de cada una vive en su archivo; aquí solo el mapa.
 | Guía del método | Bloque de unas 20 líneas en inglés, siete reglas, versión CLI | `anchor` |
 | Hooks y reinyección | `beacon hook start` al empezar, reanudar, tras `/clear` y tras compactar, y `beacon hook edit` antes de editar (una vez por capability y sesión, con tope `limits.hook`). Confirmado con sesiones reales de Claude Code el 2026-11-27. No hay hook de cierre | `anchor` |
 | Instalación | `beacon install` con `--preview`, copia de seguridad en `.git/beacon/backups/`, solo archivos del repo y resumen final | `anchor` |
-| Agentes | Claude Code (Fase 3) y Cursor (packs en la Fase 4b, hooks en la Fase 6); decidido el 2026-11-28 dejar solo esos dos | `anchor` |
+| Agentes | Claude Code (Fase 3) y Cursor (catálogo en la Fase 4b, hooks en la Fase 6); decidido el 2026-11-28 dejar solo esos dos | `anchor` |
 | Idioma | Claves, guía del método y mensajes del binario en inglés; contenido de los registros en cualquier idioma | `design` |
 | Fricción | Medida solo en local | `weaver` |
 | `beacon status` | Entra en la Fase 2, porque el aviso del `brief` lo nombra (P7) | `weaver` |
@@ -71,24 +71,23 @@ El detalle de cada una vive en su archivo; aquí solo el mapa.
 | `results.json` | Lo guarda Spider, con commit y huella de lo no commiteado, para que un check con cambios sin commitear no muestre deriva | `layout`, `pledge` |
 | Archivo | Adelantado a la Fase 2, porque `close` lo necesita; una línea JSON por registro cerrado | `layout` |
 | Detalle de Weaver | Aprobado el 2026-11-25: frontera pública de Spider con tipos planos, forma del payload, nivel de cada cambio, promesas que no se borran por omisión, regla del sí fresco y cómo se corren los checks (D15 a D20) | Historial de git (plan de la Fase 2) |
-| Packs | Rules y skills propias que Anchor instala en tres packs (`core` por defecto, `git` y `arch` a petición): 11 rules y 7 skills, nombres de seis letras con prefijo `beacon-` y plantillas que el binario rellena con un binding por stack. Aprobado el 2026-11-27 y construido (Fase 4b); falta medirlo con el piloto completo | `packs` |
-| `packs:` | Sección de `config.yaml` de nivel 3 con `enabled`, `skip`, `stacks`, `language` y `commit`, todo explícito desde el primer `install`; una persona que ejecuta `install` en una terminal da el sí, y un agente sin terminal recibe el código 2 | `packs`, `deltas`, `ledger` |
-| Señales y skills | Un mensaje de Beacon nombra una skill solo si está instalada | `packs`, `weaver` |
-| Invocación de skills | El modelo invoca `elicit`, `ensure`, `locate`, `finish`, `digest`, `review` y `divide`; `tailor` y `refute` solo la persona | `packs` |
-| Rules de este repo | Salen de los packs (criterio D9); la que no encaje se queda a mano | `packs` |
+| Catálogo | Rules y skills propias que Anchor instala desde una sola carpeta, `assets/common`: 7 rules y 7 skills, nombres de seis letras con prefijo `beacon-`. Sin nada por stack, por lenguaje ni por política (decidido el 2026-11-28). Aprobado el 2026-11-27 y construido; falta medirlo con el piloto completo | `catalog` |
+| `catalog:` | Sección de `config.yaml` de nivel 3 con `skip`, `language` y `paths` (opcional), escrita en el primer `install`; una persona que ejecuta `install` en una terminal da el sí y un agente sin terminal usa `--approve` | `catalog`, `deltas` |
+| Señales y skills | Un mensaje de Beacon nombra una skill solo si está instalada | `catalog`, `weaver` |
+| Invocación de skills | El modelo invoca `elicit`, `scribe`, `ensure`, `locate` y `review`; `tailor` y `refute` solo la persona | `catalog` |
 | Benchmark de fricción | Protocolo aprobado: condiciones A (sin Beacon), B (solo guía), C (completo) y D (C sin reinyección); piloto de 10 tareas, 3 repeticiones y un agente (90 sesiones); métricas de proceso, integridad, fricción, resultado y costo. **El arnés está construido (Fase 3)**: lee transcripts de Claude Code, arma las cuatro condiciones con el binario real y resume con intervalos de Wilson; se probó con transcripts simulados y uno real. Las 10 tareas del piloto y correrlo son de la Fase 6 | `survey` 7.6 |
 
 ## Abierto
 
-**No queda diseño abierto del núcleo; lo de los packs, aprobado después, tiene sus puntos abiertos al final de la lista.** Las propuestas R1 a R9 que salieron de la investigación del 2026-11-22 se aprobaron ese mismo día y ya están aplicadas en los archivos de arriba (`survey` las llama "propuestas": ese texto es el de la fecha de la investigación). Lo que sigue son detalles de implementación que se resuelven al construir cada fase:
+**No queda diseño abierto del núcleo; lo del catálogo, aprobado después, tiene sus puntos abiertos al final de la lista.** Las propuestas R1 a R9 que salieron de la investigación del 2026-11-22 se aprobaron ese mismo día y ya están aplicadas en los archivos de arriba (`survey` las llama "propuestas": ese texto es el de la fecha de la investigación). Lo que sigue son detalles de implementación que se resuelven al construir cada fase:
 
 - Qué hook sirve en Cursor para reinyectar antes de editar y tras compactar (R1). En Claude Code está resuelto y confirmado (`anchor`).
-- **Packs:** correr el piloto completo (10 tareas, 3 repeticiones, más de un modelo) con tareas que ejerciten las skills que faltan; hacer que `beacon snares ci` corra las comprobaciones de las rules; ver si Cursor carga las rules que se le instalan en una sesión real (`packs`).
+- **Catálogo:** correr el piloto completo (10 tareas, 3 repeticiones, más de un modelo) con tareas que ejerciten las skills que faltan, añadir señales que apunten a `elicit` y `scribe`, y ver si Cursor carga las rules que se le instalan en una sesión real (`catalog`).
 - **Pasar el payload de `record` sin tubería.** En Windows el agente usa PowerShell y escribe `@'...'@ | beacon record -`, que la regla `PowerShell(beacon *)` no cubre y pide permiso cada vez. Una opción `record --file <ruta>` (o leer de un archivo temporal) lo evitaría. Se decide con la fricción del benchmark. **Decidido el 2026-11-27: `record --file <ruta>` entra en la Fase 4.**
 - Si el hook de cierre (`Stop`) puede ser útil sin ser ruido: dispara al terminar cada respuesta (Fase 4, con `attest`).
 - Los campos del payload de `merge_group` de GitHub (`base_sha`, `base_ref`): el evento y sus reglas están verificados, el payload no (`snares`).
 - Si el nivel 3 de las capturas base resulta demasiado ruidoso; se mide en la fricción y se afina el `baseline`.
-- **Packs (`packs`):** una skill con `disable-model-invocation` no aparece en el listado del modelo y la persona sí la invoca (medido con `tailor` y `refute`). El spike del hook: la señal empuja al modelo a abrir la skill.
+- **Catálogo (`catalog`):** una skill con `disable-model-invocation` no aparece en el listado del modelo y la persona sí la invoca (medido con `tailor` y `refute`). El spike del hook: la señal empuja al modelo a abrir la skill.
 
 ## Diferido
 
@@ -131,8 +130,8 @@ Fuera del orden de construcción hasta que se cumpla su condición.
 | Agentes cambiantes | Los adaptadores envejecen rápido (`anchor`) |
 | Colisión de nombre | Beacon coincide con el producto de Asymptote Labs (open source, Go, memoria para agentes de código, con financiación), incluido el comando `beacon`; en npm los nombres `beacon` y `beacon-cli` ya están tomados. Se decidió mantener el nombre, así que hay riesgo de confusión y de choque con ese comando en la máquina de quien use ambas herramientas |
 | Resultados local vs CI | Una promesa puede pasar en un clon y fallar en CI; la fuente de verdad es el CI (`pledge`) |
-| Packs que saturan al agente | Rules y skills ocupan contexto; tope de tamaño, `paths:` y medición con el benchmark (`packs`) |
-| Packs sin evidencia | Ninguna medición muestra aún que mejoren resultados; son una hipótesis hasta correr el benchmark con ellos (`packs`) |
+| Un catálogo que satura al agente | Rules y skills ocupan contexto; tope de tamaño, `paths:` y medición con el benchmark (`catalog`) |
+| Catálogo sin evidencia | Ninguna medición muestra aún que mejoren resultados; son una hipótesis hasta correr el benchmark con ellos (`catalog`) |
 
 ## Orden de construcción
 
@@ -145,6 +144,6 @@ Sin recorte de producto; el orden sigue las dependencias. Los planes detallados 
 | 2 | **Cerrada el 2026-11-26. Weaver (CLI):** `--json` con el sobre uniforme y códigos 0, 1 y 2; `brief`, `status`, `context` con `--hook`, `get`, `find`, `ready`, `record` con stdin y `--approve`, `close` con archivo, `claim` con claim local, `check` con ejecutores y `results.json`, y `diff` con niveles (incluidas las capturas base) y pendientes de sí; ramas largas probadas y tiempos medidos |
 | 3 | **Cerrada el 2026-11-27. Anchor sobre el CLI, solo Claude Code:** guía del método, `beacon hook` con reinyección (arranque, tras compactar y antes de editar), permisos, y el nombre del agente en el sello por terminal y actividad de los hooks; `beacon install` con `--preview`, `--uninstall`, `--skip` y copias; guía de redacción de promesas en `record`; contadores de inyección; arnés del benchmark (`testing/benchmark`); probado con sesiones reales de Claude Code 2.1.321 en `src/projects/sandbox` |
 | 4 | **En curso (plan en el historial de git; hechos los pasos 1 a 10, faltan Beacon en su propio repo y la medición y KB). Snares y lo que falta de Weaver:** `record --file`, `attest` con `--evidence`, `verify` con riesgo y paquete de revisión; `beacon snares pre-commit` (lo instala `install`) y `beacon snares ci` con la plantilla de GitHub Actions (`install --ci github`, con `merge_group`); `beacon init` con escaneo de Go, Bun, Node y Python; ejemplos de UI; Beacon en su propio repo |
-| 4b | **Cerrada el 2026-11-28. Packs de rules y skills (Anchor):** `--pack` y `--skip <pieza>` en `install`, `packs:` en `config.yaml`, once rules y siete skills en tres packs, señales que nombran skills, `doctor`, comprobaciones de commit, rama, largo de línea y dominio en Snares, soporte de Cursor, y una condición E con tareas con señales en el benchmark; diseño en `packs`, plan en `PLANNING.md`. **Falta medir:** el piloto completo es de la Fase 6 |
+| 4b | **Cerrada el 2026-11-28. Catálogo de rules y skills (Anchor):** `--skip <pieza>` en `install`, `catalog:` en `config.yaml`, siete rules y siete skills en `assets/common` (sin nada por stack ni por política), señales que nombran skills, `doctor`, soporte de Cursor y una condición E con tareas con señales en el benchmark; diseño en `catalog`, plan en `PLANNING.md`. **Falta medir:** el piloto completo es de la Fase 6 |
 | 5 | Frescura de guides, `stale` |
 | 6 | Hooks de Cursor, `stats`, correr el benchmark de fricción; usar Beacon en su propio repo si el arranque ya existe |

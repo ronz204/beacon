@@ -56,7 +56,7 @@ beacon/
 │  │     ├─ domain/blocks/      # bloques gestionados y entradas JSON
 │  │     ├─ action/             # plan, apply, hook
 │  │     ├─ agents/             # contrato Agent; claude y cursor
-│  │     ├─ assets/             # guía del método y packs (rules y skills)
+│  │     ├─ assets/             # guía del método y catálogo (rules y skills)
 │  │     └─ driver/             # files (con copias) y double
 │  └─ snares/                   # git hooks y CI
 │     ├─ snares.go
@@ -70,18 +70,17 @@ beacon/
 
 Las carpetas se crean cuando su fase las necesita (`.claude/delta/status.md`).
 
-## Packs de rules y skills
+## Catálogo de rules y skills
 
-`beacon install` deja en el repo, además de la guía y los hooks, rules y skills propias (`.claude/rules/beacon-*`, `.claude/skills/beacon-*`). `core` es el pack por defecto; `git` y `arch` se piden con `--pack`:
+`beacon install` deja en el repo, además de la guía y los hooks, siete rules y siete skills propias (`.claude/rules/beacon-*`, `.claude/skills/beacon-*`). Salen de una sola carpeta, `source/anchor/internal/assets/common`, y no dependen del lenguaje ni del stack:
 
 ```text
-beacon install --preview                 # qué haría, sin escribir
-beacon install --pack core --pack git    # además, commit, rama y los permisos de git
-beacon install --skip refute             # sin una pieza concreta
-beacon install --uninstall               # quita solo lo que nadie editó
+beacon install --preview       # qué haría, sin escribir
+beacon install --skip refute   # sin una pieza concreta
+beacon install --uninstall     # quita solo lo que nadie editó
 ```
 
-Las piezas se renderizan con el stack que detecta `init` (Go, TS o Python) y se guardan en `packs:` de `.beacon/config.yaml`, que necesita el sí de la persona. Cursor recibe las rules como `.mdc` si ya existe `.cursor`. El diseño y sus límites están en `.claude/delta/packs.md`.
+La sección `catalog:` de `.beacon/config.yaml` (necesita el sí de la persona) guarda las piezas omitidas, el idioma y, si se quiere, los globs donde aplican las rules (`paths`). Cursor recibe las rules como `.mdc` si ya existe `.cursor`. El diseño y sus límites están en `.claude/delta/catalog.md`.
 
 ## Ejecutores de ejemplo para UI
 

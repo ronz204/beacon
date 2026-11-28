@@ -1,6 +1,8 @@
 # Plan: los packs de rules y skills
 
-Plan de ejecución de los packs descritos en `.claude/delta/packs.md` (el diseño vigente). Cerrado el 2026-11-28; `KETSET.md`, la propuesta original, se retiró en K12 y queda en el historial de git. Aquí va el cómo, el orden y la verificación. Rama: `feat/add-skills-and-rules`.
+Plan de ejecución de los packs; el diseño vigente está en `.claude/delta/catalog.md`. Cerrado el 2026-11-28; `KETSET.md`, la propuesta original, se retiró en K12 y queda en el historial de git. Aquí va el cómo, el orden y la verificación. Rama: `feat/add-skills-and-rules`.
+
+> **Rediseño final (2026-11-28).** Por decisión de la persona, todo lo concreto salió del catálogo: se quitaron los packs `core`, `git` y `arch` como concepto, las capas por stack y por política, las variantes por lenguaje, las rules `format`, `commit`, `branch` y `domain`, los hooks y comprobaciones de commit, rama, largo de línea y dominio, y los `deny` de `git push` y `git pull`. Quedó **una sola carpeta**, `assets/common`, con siete rules y siete skills; la configuración es `catalog:` con `skip`, `language` y `paths` opcional, y `install` ya no lleva `--pack`. Lo que sigue describe cómo se construyó y se decidió, con el vocabulario de entonces (`packs`, stacks, políticas); el código y las notas viejas siguen en el historial de git, y D3, D9, D10 y el binding de K8 quedan **sustituidos** por este rediseño. Los pasos K1 a K12 y sus mediciones siguen valiendo como registro.
 
 **Estado:** propuesta y plan aprobados por la persona dueña el 2026-11-27, con el nombre `packs`. D5 quedó en nivel 3 y los packs se redujeron a tres. K0 se cerró el mismo día, D16 y D17 cerraron las dos preguntas que quedaban, y K1 y K2 se hicieron ese día (commits `5a2a167` y `dc66f2e`). Los planes anteriores (Fases 1 a 4) están en el historial de git: `PLANNING.md` hasta el commit `7895362`.
 

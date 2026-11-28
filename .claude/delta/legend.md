@@ -22,9 +22,9 @@
 | **Claim** | Reserva consultiva de una tarea (`method`) |
 | **Nivel 1, 2, 3** | Clasificación de cambios por riesgo (`deltas`) |
 | **Spider, Weaver, Anchor, Snares** | Componentes (`design`) |
-| **Pack** | Grupo con nombre de rules y skills que Anchor instala: `core`, `git` o `arch` (`packs`) |
-| **Binding** | Los valores de un stack (idioma, archivos de test, manifiestos, forma del dominio) con los que el binario rellena las plantillas de las rules (`packs`) |
-| **Skill** | Procedimiento que el agente carga bajo demanda y que termina en un comando de Beacon que decide (`packs`) |
+| **Catálogo** | El conjunto de 7 rules y 7 skills de `assets/common` que Anchor instala (`catalog`) |
+| **Binding** | El idioma y los globs (`paths`) con los que el binario rellena las plantillas de las rules (`catalog`) |
+| **Skill** | Procedimiento que el agente carga bajo demanda y que termina en un comando de Beacon que decide (`catalog`) |
 | **ODD** | Organic Driven Development, el método de guía de Gentle-AI según su README actual |
 | **RDD** | Receipt-Driven Development, el flujo de revisión de Gentle-AI donde el binario decide el siguiente paso |
 | **SDD** | Desarrollo guiado por specs; Böckeler distingue spec-first, spec-anchored y spec-as-source (`survey`) |
