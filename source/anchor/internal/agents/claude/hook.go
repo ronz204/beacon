@@ -68,7 +68,7 @@ func (Agent) ParseHook(
 		input.Skip = !isEdit(payload)
 	case agents.EventGuard:
 		input.Command = payload.ToolInput.Command
-		input.Skip = !isShell(payload)
+		input.Skip = !isShell(payload) && !isEdit(payload)
 	}
 
 	return input, nil
@@ -95,15 +95,22 @@ func (Agent) RenderHook(event agents.Event, text string) ([]byte, error) {
 		return nil, nil
 	}
 
-	specific := hookSpecific{EventName: eventName(event), Context: text}
-	if event == agents.EventGuard {
-		specific = hookSpecific{
-			EventName: editEvent,
-			Decision:  "deny",
-			Reason:    "Beacon: " + text,
-		}
+	return encode(hookSpecific{EventName: eventName(event), Context: text})
+}
+
+func (Agent) RenderDecision(decision, reason string) ([]byte, error) {
+	if decision == "" {
+		return nil, nil
 	}
 
+	return encode(hookSpecific{
+		EventName: editEvent,
+		Decision:  decision,
+		Reason:    "Beacon: " + reason,
+	})
+}
+
+func encode(specific hookSpecific) ([]byte, error) {
 	var buffer bytes.Buffer
 	encoder := json.NewEncoder(&buffer)
 	encoder.SetEscapeHTML(false)

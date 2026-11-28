@@ -54,6 +54,20 @@ func (h Hooks) Render(agent, event, text string) ([]byte, error) {
 	return hooker.RenderHook(kind, text)
 }
 
+func (h Hooks) RenderDecision(
+	agent, decision, reason string,
+) ([]byte, error) {
+	for _, hooker := range h.Agents {
+		if hooker.Name() == agent {
+			return hooker.RenderDecision(decision, reason)
+		}
+	}
+
+	details := map[string]any{"agent": agent}
+
+	return nil, hookErrors.Fail(HookAgentUnknown, details)
+}
+
 func (h Hooks) resolve(
 	agent, event string,
 ) (agents.Hooker, agents.Event, error) {

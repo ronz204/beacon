@@ -16,7 +16,7 @@ const (
 	startMatcher    = "startup|resume"
 	reinjectMatcher = "clear|compact"
 	editMatcher     = "Edit|Write"
-	guardMatcher    = "Bash|PowerShell"
+	guardMatcher    = "Bash|PowerShell|Edit|Write"
 	guardTimeout    = 5
 	startTimeout    = 30
 	editTimeout     = 10

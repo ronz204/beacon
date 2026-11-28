@@ -10,8 +10,22 @@ func hooks() action.Hooks {
 	return action.Hooks{Agents: []agents.Hooker{claude.Agent{}}}
 }
 
-func GuardReason(command string) string {
-	return action.GuardReason(command)
+type Verdict struct {
+	Decision string
+	Reason   string
+}
+
+func Guard(input HookInput) Verdict {
+	verdict := action.GuardCommand(input.Command)
+	if verdict.Decision == action.Allow && input.Path != "" {
+		verdict = action.GuardPath(input.Path)
+	}
+
+	return Verdict(verdict)
+}
+
+func RenderDecision(agent string, verdict Verdict) ([]byte, error) {
+	return hooks().RenderDecision(agent, verdict.Decision, verdict.Reason)
 }
 
 func ParseHook(agent, event string, stdin []byte) (HookInput, error) {

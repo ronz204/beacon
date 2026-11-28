@@ -24,4 +24,5 @@ type Hooker interface {
 	Name() string
 	ParseHook(event Event, stdin []byte) (HookInput, error)
 	RenderHook(event Event, text string) ([]byte, error)
+	RenderDecision(decision, reason string) ([]byte, error)
 }

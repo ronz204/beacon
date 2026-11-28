@@ -100,9 +100,7 @@ func guardHook(
 	agent string,
 	input anchor.HookInput,
 ) error {
-	reason := anchor.GuardReason(input.Command)
-
-	rendered, err := anchor.RenderHook(agent, hookGuard, reason)
+	rendered, err := anchor.RenderDecision(agent, anchor.Guard(input))
 	if err != nil {
 		return err
 	}

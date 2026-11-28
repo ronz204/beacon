@@ -299,3 +299,43 @@ func TestTheGuardStaysSilentForOrdinaryCommandsAndOtherTools(t *testing.T) {
 		}
 	}
 }
+
+func TestTheGuardDeniesOrAsksBeforeTheHooksAreTouched(t *testing.T) {
+	root := newBareRepository(t)
+
+	cases := []struct {
+		tool, file, decision string
+	}{
+		{"Edit", filepath.Join(root, ".git", "hooks", "pre-commit"), "deny"},
+		{"Write", filepath.Join(root, ".claude", "settings.json"), "ask"},
+	}
+
+	for _, c := range cases {
+		stdin := editPayload(t, root, c.tool, c.file)
+		result := runHook(t, root, "guard", stdin)
+
+		var reply guardReply
+		if err := json.Unmarshal([]byte(result.Stdout), &reply); err != nil {
+			t.Fatalf("%s: %v\n%s", c.file, err, result.Stdout)
+		}
+
+		if result.Code != 0 || reply.Specific.Decision != c.decision {
+			t.Errorf("%s: code %d, reply %+v", c.file, result.Code, reply)
+		}
+	}
+}
+
+func TestTheGuardSeesThroughAShellWrapper(t *testing.T) {
+	root := newBareRepository(t)
+	command := `bash -c "git commit --no-verify -m 'x'"`
+
+	result := runHook(t, root, "guard", guardPayload(t, root, "Bash", command))
+
+	var reply guardReply
+	if err := json.Unmarshal([]byte(result.Stdout), &reply); err != nil {
+		t.Fatalf("%v\n%s", err, result.Stdout)
+	}
+	if reply.Specific.Decision != "deny" {
+		t.Errorf("reply = %+v", reply)
+	}
+}
