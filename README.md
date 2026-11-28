@@ -55,7 +55,7 @@ beacon/
 │  │  └─ internal/
 │  │     ├─ domain/blocks/      # bloques gestionados y entradas JSON
 │  │     ├─ action/             # plan, apply, hook
-│  │     ├─ agents/             # contrato Agent; claude, cursor, copilot, skillset
+│  │     ├─ agents/             # contrato Agent; claude y cursor
 │  │     ├─ assets/             # guía del método y packs (rules y skills)
 │  │     └─ driver/             # files (con copias) y double
 │  └─ snares/                   # git hooks y CI
@@ -81,7 +81,7 @@ beacon install --skip refute             # sin una pieza concreta
 beacon install --uninstall               # quita solo lo que nadie editó
 ```
 
-Las piezas se renderizan con el stack que detecta `init` (Go, TS o Python) y se guardan en `packs:` de `.beacon/config.yaml`, que necesita el sí de la persona. Cursor, Copilot, Codex y Gemini CLI reciben lo que admiten si su carpeta ya está en el repo. El diseño y sus límites están en `.claude/delta/packs.md`.
+Las piezas se renderizan con el stack que detecta `init` (Go, TS o Python) y se guardan en `packs:` de `.beacon/config.yaml`, que necesita el sí de la persona. Cursor recibe las rules como `.mdc` si ya existe `.cursor`. El diseño y sus límites están en `.claude/delta/packs.md`.
 
 ## Ejecutores de ejemplo para UI
 
