@@ -75,6 +75,10 @@ func (p Planner) run(
 	}
 
 	for _, agent := range p.Agents {
+		if !everything && !p.present(ctx, agent) {
+			continue
+		}
+
 		contribution, err := agent.Contribute(options)
 		if err != nil {
 			return Plan{}, err
@@ -117,6 +121,17 @@ func (p Planner) extras(
 	}
 
 	return found
+}
+
+func (p Planner) present(ctx context.Context, agent agents.Agent) bool {
+	detectable, isDetectable := agent.(agents.Detectable)
+	if !isDetectable {
+		return true
+	}
+
+	return slices.ContainsFunc(detectable.Markers(), func(path string) bool {
+		return p.Files.Exists(ctx, path)
+	})
 }
 
 func usesGitPack(pieces []agents.Piece) bool {

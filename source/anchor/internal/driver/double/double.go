@@ -3,6 +3,7 @@ package double
 import (
 	"context"
 	"path"
+	"strings"
 )
 
 type Files struct {
@@ -27,6 +28,20 @@ func (f *Files) Read(
 	text, exists := f.Texts[name]
 
 	return text, exists, nil
+}
+
+func (f *Files) Exists(_ context.Context, name string) bool {
+	if _, found := f.Texts[name]; found {
+		return true
+	}
+
+	for key := range f.Texts {
+		if strings.HasPrefix(key, name+"/") {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (f *Files) Write(_ context.Context, name, content string) error {

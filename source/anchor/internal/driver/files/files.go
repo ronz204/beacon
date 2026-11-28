@@ -88,6 +88,17 @@ func (r Repo) Read(
 	return string(data), true, nil
 }
 
+func (r Repo) Exists(_ context.Context, path string) bool {
+	target, err := r.resolve(r.root, path)
+	if err != nil {
+		return false
+	}
+
+	_, err = os.Stat(target)
+
+	return err == nil
+}
+
 func (r Repo) Write(_ context.Context, path, content string) error {
 	target, err := r.resolve(r.root, path)
 	if err != nil {

@@ -11,8 +11,11 @@ import (
 	"github.com/ronz204/beacon/source/anchor/internal/action"
 	"github.com/ronz204/beacon/source/anchor/internal/agents"
 	"github.com/ronz204/beacon/source/anchor/internal/agents/claude"
+	"github.com/ronz204/beacon/source/anchor/internal/agents/copilot"
+	"github.com/ronz204/beacon/source/anchor/internal/agents/cursor"
 	"github.com/ronz204/beacon/source/anchor/internal/agents/git"
 	"github.com/ronz204/beacon/source/anchor/internal/agents/github"
+	"github.com/ronz204/beacon/source/anchor/internal/agents/skillset"
 	"github.com/ronz204/beacon/source/anchor/internal/assets"
 	"github.com/ronz204/beacon/source/anchor/internal/domain/blocks"
 	"github.com/ronz204/beacon/source/anchor/internal/driver/catalog"
@@ -67,7 +70,13 @@ func New(ctx context.Context, directory string) (Anchor, error) {
 		planner: action.Planner{
 			Files:  repo,
 			Shared: shared,
-			Agents: []agents.Agent{claude.Agent{}},
+			Agents: []agents.Agent{
+				claude.Agent{},
+				cursor.Agent{},
+				copilot.Agent{},
+				skillset.Codex(),
+				skillset.Gemini(),
+			},
 			Git:    hook,
 			Commit: message,
 			CI:     map[string]agents.Contribution{github.Name: workflow},

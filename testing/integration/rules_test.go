@@ -129,3 +129,53 @@ func TestOnlyTheGitPackInstallsTheCommitMessageHookAndUninstallRemovesIt(
 		t.Error("uninstall left the commit-msg hook")
 	}
 }
+
+func TestOtherAgentsGetPiecesOnlyWhenTheirFolderIsThere(t *testing.T) {
+	plain := newBareRepository(t)
+	runInstall(t, plain, "--approve")
+
+	for _, path := range []string{
+		".cursor", ".github/instructions", ".agents",
+	} {
+		if present(plain, path) {
+			t.Errorf("%s created without the agent", path)
+		}
+	}
+
+	root := utilities.NewRepository(t)
+	utilities.WriteFile(t, root, "go.mod", "module sample\n")
+	for _, marker := range []string{
+		".cursor/keep", ".github/copilot-instructions.md", ".codex/keep",
+	} {
+		utilities.WriteFile(t, root, marker, "x\n")
+	}
+
+	runInstall(t, root, "--approve", "--pack", "core", "--pack", "git")
+
+	want := []string{
+		".cursor/rules/beacon-format.mdc",
+		".github/instructions/beacon-format.instructions.md",
+		".agents/skills/beacon-locate/SKILL.md",
+		".claude/skills/beacon-locate/SKILL.md",
+	}
+	for _, path := range want {
+		if !present(root, path) {
+			t.Errorf("%s missing", path)
+		}
+	}
+
+	cursorRule := utilities.ReadFile(
+		t, filepath.Join(root, ".cursor/rules/beacon-format.mdc"),
+	)
+	if !strings.Contains(cursorRule, "globs: **/*.go") {
+		t.Errorf("cursor rule:\n%s", cursorRule)
+	}
+
+	runInstall(t, root, "--uninstall")
+
+	for _, path := range want {
+		if present(root, path) {
+			t.Errorf("uninstall left %s", path)
+		}
+	}
+}
