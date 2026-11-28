@@ -92,9 +92,9 @@ Cada skill sigue el esqueleto de D8 y lleva el conocimiento del proyecto dentro:
 
 ## Señales que apuntan a skills
 
-Hoy `blocked` apunta a `elicit`, `red` a `locate` y `stale` a `refute` (dirigido a la persona). Salen como líneas `skill: ...` en la salida de texto de los comandos con señales, como `skills` en JSON y en el texto del hook de inicio, y solo si la skill está instalada (`anchor.InstalledSkills`). El texto de la skill no se inyecta: solo una línea con su nombre. Un mensaje solo nombra una skill si está instalada (P7), y los mensajes se redactan como hechos y no como órdenes.
+Hoy `blocked`, `no_goal` y `unshaped` apuntan a `elicit`, `red` a `locate` y `stale` a `refute` (dirigido a la persona). Salen como líneas `skill: ...` en la salida de texto de los comandos con señales, como `skills` en JSON y en el texto del hook de inicio, y solo si la skill está instalada (`anchor.InstalledSkills`). El texto de la skill no se inyecta: solo una línea con su nombre. Un mensaje solo nombra una skill si está instalada (P7), y los mensajes se redactan como hechos y no como órdenes.
 
-Faltan señales que apunten a `elicit` ante una petición vaga, a `ensure` (promesa sin test), a `review` (diff grande) y a `scribe`: son trabajo de `spider`.
+Una petición vaga no se puede detectar con código, así que `elicit` se dispara por lo que sí es comprobable: un proyecto sin meta activa o una capability con todas sus promesas en `proposed` (solo en el `brief` y en el hook de inicio). Faltan señales que apunten a `ensure` (promesa sin test), a `review` (diff grande) y a `scribe`: son trabajo de `spider`.
 
 ## Instalación y experiencia de uso
 

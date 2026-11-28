@@ -64,5 +64,6 @@ Spider las emite sin que se le pregunte, dentro de `brief` y `context`:
 | **Sin alcance** | Una promesa sin `paths` | No puede detectar deriva |
 | **Sin comprobar aquí** | Una promesa automática sin resultado en este clon (`not-run-here`) | Se resume en una línea del `brief` |
 | **Desactualizado** | Una guide o decisión pasada de su plazo de `review` o con mucho cambio de código | Aparece en `stale` y en el `brief` |
+| **Sin forma** | Solo en el `brief`: no hay meta activa (`no_goal`) o una capability tiene todas sus promesas en `proposed` (`unshaped`) | La línea `skill:` apunta a `elicit` |
 | **Tensión por relación** | Tocar un hilo | Se muestran los vecinos afectados |
 | **Pendiente de sí** | Un cambio de nivel 3 sin aprobar. Weaver lo clasifica y Spider lo muestra | Bloquea el guardado o el PR |
