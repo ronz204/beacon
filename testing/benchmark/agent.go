@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -65,8 +66,14 @@ func (c ClaudeCode) Run(
 		"-p", task.Request,
 		"--output-format", "stream-json",
 		"--verbose",
+		"--include-hook-events",
 		"--model", c.Model,
 		"--allowedTools", strings.Join(c.Allowed, ","),
+	}
+
+	settings := filepath.Join(directory, ".claude", "settings.json")
+	if _, err := os.Stat(settings); err == nil {
+		args = append(args, "--settings", settings)
 	}
 
 	var stdout bytes.Buffer

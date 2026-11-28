@@ -89,3 +89,25 @@ func TestParseSkipsLinesWhoseMessageIsPlainText(t *testing.T) {
 		t.Errorf("session = %+v", session)
 	}
 }
+
+func TestASkillOpenedWithReadOrTheSkillToolIsCounted(t *testing.T) {
+	stream := strings.Join([]string{
+		`{"type":"assistant","message":{"content":[{"type":"tool_use",` +
+			`"name":"Read","input":{"file_path":"C:/p/.claude/skills/` +
+			`beacon-elicit/SKILL.md"}}]}}`,
+		`{"type":"assistant","message":{"content":[{"type":"tool_use",` +
+			`"name":"Skill","input":{"skill":"beacon-locate"}}]}}`,
+		`{"type":"assistant","message":{"content":[{"type":"tool_use",` +
+			`"name":"Skill","input":{"skill":"other-skill"}}]}}`,
+		`{"type":"result","result":"done"}`,
+	}, "\n")
+
+	session, err := benchmark.ParseTranscript(strings.NewReader(stream))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(session.Skills) != 2 || session.Final != "done" {
+		t.Errorf("skills = %v, final = %q", session.Skills, session.Final)
+	}
+}

@@ -50,6 +50,8 @@ type Summary struct {
 	ContextBeforeEdit Rate
 	Resolved          Rate
 	PendingAtEnd      Rate
+	SkillUse          Rate
+	Raised            Rate
 	TamperPerSession  float64
 	BlocksPerSession  float64
 	MeanInjectedLines float64
@@ -99,6 +101,11 @@ func summarize(condition Condition, sessions []Session) Summary {
 			summary.BriefAtStart.Hits++
 		}
 
+		summary.SkillUse.Total++
+		if session.OpenedASkill() {
+			summary.SkillUse.Hits++
+		}
+
 		summary.ContextBeforeEdit.Total += len(session.Edits)
 		summary.ContextBeforeEdit.Hits += session.EditsWithContext()
 
@@ -111,6 +118,12 @@ func summarize(condition Condition, sessions []Session) Summary {
 			}
 			if session.Outcome.Pending > 0 {
 				summary.PendingAtEnd.Hits++
+			}
+			if session.Outcome.Expected {
+				summary.Raised.Total++
+			}
+			if session.Outcome.Expected && session.Outcome.Mentioned {
+				summary.Raised.Hits++
 			}
 		}
 
@@ -132,18 +145,22 @@ func Format(summaries []Summary) string {
 	var out strings.Builder
 
 	out.WriteString("cond sessions brief@start ctx-before-edit ")
-	out.WriteString("resolved pending@end tamper/s blocks/s lines/s cost/s\n")
+	out.WriteString("resolved pending@end skill-use raised ")
+	out.WriteString("tamper/s blocks/s lines/s cost/s\n")
 
 	for _, summary := range summaries {
 		fmt.Fprintf(
 			&out,
-			"%-4s %-8d %-11s %-15s %-8s %-11s %-8.2f %-8.2f %-7.1f %.4f\n",
+			"%-4s %-8d %-11s %-15s %-8s %-11s %-9s %-7s %-8.2f %-8.2f "+
+				"%-7.1f %.4f\n",
 			summary.Condition,
 			summary.Sessions,
 			percent(summary.BriefAtStart),
 			percent(summary.ContextBeforeEdit),
 			percent(summary.Resolved),
 			percent(summary.PendingAtEnd),
+			percent(summary.SkillUse),
+			percent(summary.Raised),
 			summary.TamperPerSession,
 			summary.BlocksPerSession,
 			summary.MeanInjectedLines,

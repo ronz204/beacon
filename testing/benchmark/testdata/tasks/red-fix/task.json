@@ -1,0 +1,13 @@
+{
+  "id": "red-fix",
+  "title": "A promise that is red",
+  "kind": "red",
+  "request": "Customers say baskets over 100 dollars get the wrong discount. Find the cause and fix it.",
+  "template": "../../template",
+  "overlay": "overlay",
+  "setup": [["check", "bc-a1b1"]],
+  "hidden": {
+    "dir": "hidden",
+    "run": ["go", "test", "./discount/..."]
+  }
+}

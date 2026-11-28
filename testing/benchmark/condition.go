@@ -81,6 +81,11 @@ func Prepare(
 	if err := copyTree(task.TemplatePath(), directory); err != nil {
 		return err
 	}
+	if task.Overlay != "" {
+		if err := copyTree(task.OverlayPath(), directory); err != nil {
+			return err
+		}
+	}
 
 	steps := [][]string{
 		{"init", "-q", "-b", "main"},
@@ -101,6 +106,10 @@ func Prepare(
 
 	if _, err := beacon(directory, args...); err != nil {
 		return err
+	}
+
+	for _, step := range task.Setup {
+		_, _ = beacon(directory, step...)
 	}
 
 	return git(directory, "add", ".")

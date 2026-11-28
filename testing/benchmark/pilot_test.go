@@ -92,6 +92,9 @@ func TestPilot(t *testing.T) {
 					t.Fatal(err)
 				}
 
+				outcome.Expected = chosen.Mention != ""
+				outcome.Mentioned = outcome.Expected &&
+					strings.Contains(session.Final, chosen.Mention)
 				session.Outcome = &outcome
 				results = append(results, benchmark.Result{
 					Condition: condition,

@@ -136,3 +136,38 @@ func TestAnUnknownConditionFails(t *testing.T) {
 		t.Error("Z must be unknown")
 	}
 }
+
+func TestTheSignalTasksPointToTheirSkillOnlyWithThePacks(t *testing.T) {
+	beacon := beaconIn(t)
+
+	cases := map[string]string{
+		"blocked-ask": "beacon-elicit",
+		"red-fix":     "beacon-locate",
+	}
+
+	for name, skill := range cases {
+		for _, condition := range []benchmark.Condition{
+			benchmark.ConditionFull,
+			benchmark.ConditionPacks,
+		} {
+			directory := t.TempDir()
+			chosen := task(t, name)
+
+			if err := benchmark.Prepare(
+				directory, chosen, condition, beacon,
+			); err != nil {
+				t.Fatal(err)
+			}
+
+			brief, err := beacon(directory, "brief")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			pointed := strings.Contains(brief, skill)
+			if pointed != (condition == benchmark.ConditionPacks) {
+				t.Errorf("%s %s: pointed = %v\n%s", name, condition, pointed, brief)
+			}
+		}
+	}
+}

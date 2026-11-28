@@ -16,6 +16,8 @@ type Session struct {
 	AgentBrief          bool
 	Edits               []Edit
 	Commands            map[string]int
+	Skills              []string
+	Final               string
 	Injections          int
 	InjectedLines       int
 	Tampering           int
@@ -28,8 +30,14 @@ type Session struct {
 }
 
 type Outcome struct {
-	Resolved bool
-	Pending  int
+	Resolved  bool
+	Pending   int
+	Expected  bool
+	Mentioned bool
+}
+
+func (s Session) OpenedASkill() bool {
+	return len(s.Skills) > 0
 }
 
 func (s Session) BriefAtStart() bool {
