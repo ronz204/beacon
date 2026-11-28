@@ -1,6 +1,6 @@
 # Packs
 
-Las rules y skills propias de Beacon, que Anchor instala en cada agente. Aprobado el 2026-11-27; **en construcción** (Fase 4b, `status`): la mecánica de instalación, `packs:` en `config.yaml` y siete de las once rules y las nueve skills están hechas (K1 a K6: rules `record`, `pledge`, `frugal`, `locale`, `vendor`, `commit` y `branch`; skills `elicit`, `ensure`, `locate`, `finish`, `digest`, `tailor`, `review`, `refute` y `divide`). Lo no confirmado dice **Propuesta**.
+Las rules y skills propias de Beacon, que Anchor instala en cada agente. Aprobado el 2026-11-27; **en construcción** (Fase 4b, `status`): la mecánica de instalación, `packs:` en `config.yaml` y siete de las once rules y las nueve skills y las señales con `doctor` están hechas (K1 a K7: rules `record`, `pledge`, `frugal`, `locale`, `vendor`, `commit` y `branch`; skills `elicit`, `ensure`, `locate`, `finish`, `digest`, `tailor`, `review`, `refute` y `divide`). Lo no confirmado dice **Propuesta**.
 
 ## Qué son
 
@@ -107,6 +107,8 @@ Una rule sin `paths:` carga al empezar la sesión, y una con `paths:` carga cuan
 **Invocación:** el modelo puede invocar `elicit`, `ensure`, `locate`, `finish`, `digest`, `review` y `divide`. `tailor` y `refute` llevan `disable-model-invocation: true` y solo las invoca la persona: `tailor` cambia la configuración y `refute` lanza un revisor aparte que gasta tokens. Medido en K5 y K6 (una corrida por caso): `tailor` y `refute`, con `disable-model-invocation`, **no aparecen** en el listado del modelo, así que no gastan contexto, y la persona sí las invoca con `/beacon-tailor` y `/beacon-refute`; las otras siete sí aparecen. El costo de las nueve descripciones es bajo: el listado admite hasta 1.536 caracteres por entrada y usa el 1% de la ventana de contexto, y el tope de estas es de unos 120.
 
 ## Señales que apuntan a skills
+
+**Hecho en K7 (parcial):** `blocked` apunta a `elicit`, `red` a `locate` y `stale` a `refute` (dirigido a la persona). Salen como líneas `skill: ...` en la salida de texto de los comandos con señales, como `skills` en JSON y en el texto del hook de inicio, y solo si la skill está instalada (`anchor.InstalledSkills`). Las demás filas de la tabla no tienen una señal de Beacon que las dispare todavía.
 
 El texto de la skill no se inyecta: solo una línea con su nombre, para no saturar. **Condición de P7:** un mensaje solo nombra una skill si está instalada, y `doctor` lo comprueba. **Sin confirmar:** la documentación no dice que un hook pueda hacer que el modelo invoque una skill por su nombre; el spike de K4 (una corrida por caso) mostró que el texto hizo que el modelo abriera el `SKILL.md`, sin invocar la herramienta `Skill`; K9 lo mide. Los mensajes se redactan como hechos y no como órdenes, y los de `tailor` y `refute` van dirigidos a la persona.
 

@@ -21,6 +21,7 @@ Sin `--json`, la salida es texto breve para personas. Con `--json`, **todos los 
 
 - `data`: el resultado del comando.
 - `signals`: las señales de Spider que aplican (`spider`), incluida "Pendiente de sí", cuyo nivel asigna Weaver.
+- `skills` (opcional): líneas que nombran la skill instalada de los packs que atiende una señal (`blocked`, `red`, `stale`); en texto salen como `skill: ...` (`packs`).
 - `hint`: el siguiente paso exacto cuando algo bloquea, o `null` (P7).
 - Si `ok` es `false`, `data` es `null` y aparece `error: {code, message, details}`. `details` es opcional y lleva lo que explica el fallo, por ejemplo los hallazgos de `doctor` con archivo y línea.
 
@@ -49,7 +50,7 @@ Sin `--json`, la salida es texto breve para personas. Con `--json`, **todos los 
 | `beacon attest [promesa...] [--evidence <ref>] [--base <ref>]` | Sin ids lista las promesas **manuales** de las capabilities tocadas desde la base que no están atestiguadas o tienen deriva, con sus pasos; el agente le pregunta a la persona de una en una. Con ids las atestigua con el commit `HEAD`, quién dijo sí (`by`) y quién lo transmitió (`via`); `--evidence` guarda la referencia a lo revisado. Falla con `attest_uncommitted` si el código de la promesa tiene cambios sin commitear, y con `attest_not_manual` si la promesa es automática (`pledge`) |
 | `beacon stale` | Guides y decisiones desactualizadas |
 | `beacon fmt` | Formato canónico de los registros |
-| `beacon doctor` | Valida el estado, ayuda con conflictos, avisa de guides largas y limpia claims de ramas que ya no existen. **Propuesta (Fase 4b):** con packs instalados, avisa de piezas editadas o desactualizadas, de rules omitidas por falta de binding y de skills que una señal nombra sin estar instaladas (`packs`). Un conflicto de git sin resolver sale como `record_conflict` (archivo y línea del primer marcador); un registro con saltos de línea CRLF, como `record_line_endings`, con el `hint` de agregar `.beacon/** text eol=lf` a `.gitattributes` y correr `beacon fmt` |
+| `beacon doctor` | Valida el estado, ayuda con conflictos, avisa de guides largas y limpia claims de ramas que ya no existen. Con `packs:` en la config avisa (advertencias, no fallan) de las piezas de los packs: `piece_missing` (no instalada), `piece_outdated` (distinta de lo que renderizan los packs), `piece_retired` (instalada pero ya no elegida) y `piece_edited` (editada a mano; `install` la deja), y falla con `pack_unknown` o `piece_unknown` si la config nombra algo que no existe. Se calcula con la vista previa de `install` (`packs`). Un conflicto de git sin resolver sale como `record_conflict` (archivo y línea del primer marcador); un registro con saltos de línea CRLF, como `record_line_endings`, con el `hint` de agregar `.beacon/** text eol=lf` a `.gitattributes` y correr `beacon fmt` |
 | `beacon migrate` | Migra el esquema |
 | `beacon stats` | Métricas locales de fricción |
 | `beacon snares ci` | Todo lo que corre el CI en una llamada (`snares`) |
