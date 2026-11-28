@@ -34,6 +34,7 @@ type Failure struct {
 type Result struct {
 	Data    any
 	Signals []spider.Signal
+	Skills  []string
 	Hint    string
 	Exit    int
 	Lines   []string
@@ -43,6 +44,7 @@ type envelope struct {
 	OK      bool            `json:"ok"`
 	Data    any             `json:"data"`
 	Signals []spider.Signal `json:"signals"`
+	Skills  []string        `json:"skills,omitempty"`
 	Hint    *string         `json:"hint"`
 	Error   *envelopeError  `json:"error,omitempty"`
 }
@@ -68,6 +70,7 @@ func (p *Printer) done(result Result) {
 			OK:      true,
 			Data:    result.Data,
 			Signals: signalList(result.Signals),
+			Skills:  result.Skills,
 			Hint:    optionalHint(result.Hint),
 		}, result.Exit)
 		return
@@ -75,6 +78,9 @@ func (p *Printer) done(result Result) {
 
 	writeLines(p.Stdout, result.Lines)
 	writeLines(p.Stdout, SignalLines(result.Signals))
+	for _, skill := range result.Skills {
+		fmt.Fprintf(p.Stdout, "skill: %s\n", skill)
+	}
 	if result.Hint != "" {
 		fmt.Fprintf(p.Stdout, "hint: %s\n", result.Hint)
 	}

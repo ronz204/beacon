@@ -42,7 +42,12 @@ func inProject(
 			return output.Result{}, failure
 		}
 
-		return run(command, args, project)
+		result, failure := run(command, args, project)
+		if failure == nil {
+			result.Skills = skillPointers(project.Worktree(), result.Signals)
+		}
+
+		return result, failure
 	})
 }
 

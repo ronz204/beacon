@@ -133,6 +133,7 @@ func startText(ctx context.Context, project spider.Project) (string, error) {
 	for _, line := range summary.View.Lines {
 		lines = append(lines, line.Text)
 	}
+	lines = append(lines, skillLines(project, summary.View.Signals)...)
 
 	return strings.Join(lines, "\n"), nil
 }
