@@ -25,21 +25,7 @@ func (Agent) Markers() []string {
 func (Agent) Contribute(
 	options agents.Options,
 ) (agents.Contribution, error) {
-	var contribution agents.Contribution
-	var err error
-
-	contribution.Files, err = agents.PieceFiles(options.Pieces, place)
-	if err != nil {
-		return agents.Contribution{}, err
-	}
-
-	contribution.Retired, err = agents.Leftovers(
-		options,
-		contribution.Files,
-		place,
-	)
-
-	return contribution, err
+	return agents.Contribute(options, place)
 }
 
 func place(piece agents.Piece, spread bool) (agents.Placement, bool) {

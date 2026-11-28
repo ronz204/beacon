@@ -67,19 +67,16 @@ func (Agent) Contribute(
 		return agents.Contribution{}, err
 	}
 
-	contribution.Entries = append(contribution.Entries, files...)
-	contribution.Files, err = agents.PieceFiles(options.Pieces, place)
+	pieces, err := agents.Contribute(options, place)
 	if err != nil {
 		return agents.Contribution{}, err
 	}
 
-	contribution.Retired, err = agents.Leftovers(
-		options,
-		contribution.Files,
-		place,
-	)
+	contribution.Entries = append(contribution.Entries, files...)
+	contribution.Files = pieces.Files
+	contribution.Retired = pieces.Retired
 
-	return contribution, err
+	return contribution, nil
 }
 
 func permissionEntries(pieces []agents.Piece) ([]blocks.Entry, error) {

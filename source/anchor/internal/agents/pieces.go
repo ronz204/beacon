@@ -52,6 +52,17 @@ func PieceFiles(pieces []Piece, place Placer) ([]ManagedFile, error) {
 	return files, nil
 }
 
+func Contribute(options Options, place Placer) (Contribution, error) {
+	files, err := PieceFiles(options.Pieces, place)
+	if err != nil {
+		return Contribution{}, err
+	}
+
+	retired, err := Leftovers(options, files, place)
+
+	return Contribution{Files: files, Retired: retired}, err
+}
+
 func spreadNames(pieces []Piece) map[string]bool {
 	seen := map[string]string{}
 	spread := map[string]bool{}
