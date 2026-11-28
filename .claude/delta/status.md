@@ -74,7 +74,7 @@ El detalle de cada una vive en su archivo; aquí solo el mapa.
 | Catálogo | Rules y skills propias que Anchor instala desde una sola carpeta, `assets/common`: 7 rules y 7 skills, nombres de seis letras con prefijo `beacon-`. Sin nada por stack, por lenguaje ni por política (decidido el 2026-11-28). Aprobado el 2026-11-27 y construido; falta medirlo con el piloto completo | `catalog` |
 | `catalog:` | Sección de `config.yaml` de nivel 3 con `skip`, `language` y `paths` (opcional), escrita en el primer `install`; una persona que ejecuta `install` en una terminal da el sí y un agente sin terminal usa `--approve` | `catalog`, `deltas` |
 | Señales y skills | Un mensaje de Beacon nombra una skill solo si está instalada | `catalog`, `weaver` |
-| Invocación de skills | El modelo invoca `elicit`, `scribe`, `ensure`, `locate` y `review`; `tailor` y `refute` solo la persona | `catalog` |
+| Invocación de skills | El modelo invoca `sphinx`, `hermes`, `themis`, `hecate` y `athena`; `clotho` y `medusa` solo la persona | `catalog` |
 | Benchmark de fricción | Protocolo aprobado: condiciones A (sin Beacon), B (solo guía), C (completo) y D (C sin reinyección); piloto de 10 tareas, 3 repeticiones y un agente (90 sesiones); métricas de proceso, integridad, fricción, resultado y costo. **El arnés está construido (Fase 3)**: lee transcripts de Claude Code, arma las cuatro condiciones con el binario real y resume con intervalos de Wilson; se probó con transcripts simulados y uno real. Las 10 tareas del piloto y correrlo son de la Fase 6 | `survey` 7.6 |
 
 ## Abierto
@@ -82,12 +82,12 @@ El detalle de cada una vive en su archivo; aquí solo el mapa.
 **No queda diseño abierto del núcleo; lo del catálogo, aprobado después, tiene sus puntos abiertos al final de la lista.** Las propuestas R1 a R9 que salieron de la investigación del 2026-11-22 se aprobaron ese mismo día y ya están aplicadas en los archivos de arriba (`survey` las llama "propuestas": ese texto es el de la fecha de la investigación). Lo que sigue son detalles de implementación que se resuelven al construir cada fase:
 
 - Qué hook sirve en cada agente nuevo para reinyectar antes de editar y tras compactar (R1). En Claude Code está resuelto y confirmado (`anchor`).
-- **Catálogo:** correr el piloto completo (10 tareas, 3 repeticiones, más de un modelo) con tareas que ejerciten las skills que faltan, añadir señales que apunten a `elicit` y `scribe` (`catalog`).
+- **Catálogo:** correr el piloto completo (10 tareas, 3 repeticiones, más de un modelo) con tareas que ejerciten las skills que faltan, añadir señales que apunten a `sphinx` y `hermes` (`catalog`).
 - **Pasar el payload de `record` sin tubería.** En Windows el agente usa PowerShell y escribe `@'...'@ | beacon record -`, que la regla `PowerShell(beacon *)` no cubre y pide permiso cada vez. Una opción `record --file <ruta>` (o leer de un archivo temporal) lo evitaría. Se decide con la fricción del benchmark. **Decidido el 2026-11-27: `record --file <ruta>` entra en la Fase 4.**
 - Si el hook de cierre (`Stop`) puede ser útil sin ser ruido: dispara al terminar cada respuesta (Fase 4, con `attest`).
 - Los campos del payload de `merge_group` de GitHub (`base_sha`, `base_ref`): el evento y sus reglas están verificados, el payload no (`snares`).
 - Si el nivel 3 de las capturas base resulta demasiado ruidoso; se mide en la fricción y se afina el `baseline`.
-- **Catálogo (`catalog`):** una skill con `disable-model-invocation` no aparece en el listado del modelo y la persona sí la invoca (medido con `tailor` y `refute`). El spike del hook: la señal empuja al modelo a abrir la skill.
+- **Catálogo (`catalog`):** una skill con `disable-model-invocation` no aparece en el listado del modelo y la persona sí la invoca (medido con `clotho` y `medusa`). El spike del hook: la señal empuja al modelo a abrir la skill.
 
 ## Diferido
 

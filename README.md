@@ -76,7 +76,7 @@ Las carpetas se crean cuando su fase las necesita (`.claude/delta/status.md`).
 
 ```text
 beacon install --preview       # qué haría, sin escribir
-beacon install --skip refute   # sin una pieza concreta
+beacon install --skip medusa   # sin una pieza concreta
 beacon install --uninstall     # quita solo lo que nadie editó
 ```
 

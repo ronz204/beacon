@@ -45,7 +45,7 @@ Las pruebas recorren la carpeta: nombres de seis letras, topes de líneas, encab
 
 ```yaml
 catalog:
-  skip: [refute]              # piezas que no se instalan
+  skip: [medusa]              # piezas que no se instalan
   language:
     code: en                  # idioma de los identificadores y los errores
     ui: es                    # opcional: el texto que ve el usuario
@@ -58,7 +58,7 @@ catalog:
 - **Nivel 3** (`deltas`): decide qué reglas y skills recibe el agente. Una persona que ejecuta `install` en una terminal ya da el sí y se sella a su nombre (`ledger`, Actor); un agente sin terminal recibe el código 2 y pide el sí con `--approve`.
 - **Orden canónico:** `skip`, `language`, `paths`; las listas van en línea.
 - **Validación:** nombres de pieza de seis letras en minúsculas, idiomas de dos o tres letras y globs válidos (sin `!` ni corchetes, `ledger`). Una pieza que no existe falla al instalar (`piece_unknown`).
-- Sin `paths`, las rules cargan siempre. Con ellos, cargan al tocar un archivo que coincida. `/beacon-tailor` ayuda a escribir la sección con la persona.
+- Sin `paths`, las rules cargan siempre. Con ellos, cargan al tocar un archivo que coincida. `/beacon-clotho` ayuda a escribir la sección con la persona.
 
 ## Las rules (7)
 
@@ -74,27 +74,40 @@ catalog:
 
 ## Las skills (7)
 
+Cada skill lleva el nombre de una figura de la mitología griega, de seis letras como todas las piezas. La descripción de cada una dice qué hace en lenguaje llano, porque el nombre solo no lo dice:
+
+| Skill | Era | Por qué el nombre |
+|---|---|---|
+| `sphinx` | `elicit` | La Esfinge hacía las preguntas, y aquí las hace la skill |
+| `hermes` | `scribe` | El dios de los mensajes y de la escritura |
+| `themis` | `ensure` | La diosa del orden y de los juramentos: una promesa vale cuando se prueba |
+| `hecate` | `locate` | La de las antorchas en las encrucijadas: alumbra el camino hasta la causa |
+| `athena` | `review` | La sabiduría y el consejo estratégico |
+| `medusa` | `refute` | Se la mira por un espejo (un revisor con contexto limpio) para atacar sin ser vencido por el propio razonamiento |
+| `clotho` | `tailor` | La que hila: ajusta la hebra a la medida del proyecto |
+
+
 Cada skill sigue el esqueleto de D8 y lleva el conocimiento del proyecto dentro: los registros y sus campos, la guía de redacción de promesas (`pledge`), los cuatro estados de verificación y el orden de revisión.
 
 | Skill | Qué hace | Compuerta |
 |---|---|---|
-| `elicit` | **Entrevista de producto**, de una pregunta a la vez, que sube por la escalera meta, capability, promesa, decisión y pregunta. Insiste hasta que cada promesa tenga una entrada y una salida concretas, pregunta qué queda fuera (`nongoals`) y qué se descartó (`rejected`), y parte un trabajo grande en `work` y tareas con `blocks` | No se construye mientras `beacon ready` muestre un bloqueo; cada respuesta que dura se registra antes de la siguiente pregunta |
-| `scribe` | **Escritor técnico de todos los registros** de Spider: meta, capability, promesa, decisión, pregunta, guide, work y tarea, y también resúmenes, relevos y PR. Reglas por tipo, antes y después de promesas, un hecho en un solo registro | Un lector sin contexto puede decir si la promesa se cumple; cada id citado resuelve con `beacon get` |
-| `ensure` | Test primero y, al cerrar, la prueba: `verify`, `check`, estados reales (Holds, Attested, Unverified, Violated), promesas manuales de una en una y casos de UI | El test cita el id y falló antes de pasar; ningún "listo" sin un check de esta sesión |
-| `locate` | Causa raíz antes de arreglar: clasifica el rojo (código, test, entorno, intermitente, promesa), reproduce, mira qué cambió (`git bisect`), traza hacia atrás y prueba una hipótesis; tras 3 arreglos fallidos se registra una `question` | `beacon check` pasa de rojo a verde y la regresión queda como promesa |
-| `review` | Revisa el diff en orden (contrato, alcance, prueba, bordes, forma) con severidad, y verifica el feedback antes de aplicarlo | `beacon diff` y `beacon verify` corridos en la sesión |
-| `refute` | Un revisor con contexto limpio ataca una decisión no trivial (hasta 3 ciclos); el resultado es una `decision` con sus `rejected` | `beacon record`; el tope de ciclos es prosa |
-| `tailor` | Ajusta la sección `catalog:` y no escribe rules | `beacon record` con el sí de la persona y `beacon doctor` |
+| `sphinx` | **Entrevista de producto**, de una pregunta a la vez, que sube por la escalera meta, capability, promesa, decisión y pregunta. Insiste hasta que cada promesa tenga una entrada y una salida concretas, pregunta qué queda fuera (`nongoals`) y qué se descartó (`rejected`), y parte un trabajo grande en `work` y tareas con `blocks` | No se construye mientras `beacon ready` muestre un bloqueo; cada respuesta que dura se registra antes de la siguiente pregunta |
+| `hermes` | **Escritor técnico de todos los registros** de Spider: meta, capability, promesa, decisión, pregunta, guide, work y tarea, y también resúmenes, relevos y PR. Reglas por tipo, antes y después de promesas, un hecho en un solo registro | Un lector sin contexto puede decir si la promesa se cumple; cada id citado resuelve con `beacon get` |
+| `themis` | Test primero y, al cerrar, la prueba: `verify`, `check`, estados reales (Holds, Attested, Unverified, Violated), promesas manuales de una en una y casos de UI | El test cita el id y falló antes de pasar; ningún "listo" sin un check de esta sesión |
+| `hecate` | Causa raíz antes de arreglar: clasifica el rojo (código, test, entorno, intermitente, promesa), reproduce, mira qué cambió (`git bisect`), traza hacia atrás y prueba una hipótesis; tras 3 arreglos fallidos se registra una `question` | `beacon check` pasa de rojo a verde y la regresión queda como promesa |
+| `athena` | Revisa el diff en orden (contrato, alcance, prueba, bordes, forma) con severidad, y verifica el feedback antes de aplicarlo | `beacon diff` y `beacon verify` corridos en la sesión |
+| `medusa` | Un revisor con contexto limpio ataca una decisión no trivial (hasta 3 ciclos); el resultado es una `decision` con sus `rejected` | `beacon record`; el tope de ciclos es prosa |
+| `clotho` | Ajusta la sección `catalog:` y no escribe rules | `beacon record` con el sí de la persona y `beacon doctor` |
 
-**Invocación:** el modelo puede invocar `elicit`, `scribe`, `ensure`, `locate` y `review`. `tailor` y `refute` llevan `disable-model-invocation: true` y solo las invoca la persona: `tailor` cambia la configuración y `refute` lanza un revisor aparte que gasta tokens. Medido (una corrida por caso): con ese campo, la skill **no aparece** en el listado del modelo y la persona sí puede invocarla.
+**Invocación:** el modelo puede invocar `sphinx`, `hermes`, `themis`, `hecate` y `athena`. `clotho` y `medusa` llevan `disable-model-invocation: true` y solo las invoca la persona: `clotho` cambia la configuración y `medusa` lanza un revisor aparte que gasta tokens. Medido (una corrida por caso): con ese campo, la skill **no aparece** en el listado del modelo y la persona sí puede invocarla.
 
-**Cambios del 2026-11-28:** de nueve skills a siete (`finish` pasó a `ensure`, `divide` a `elicit` y `digest` creció hasta `scribe`). `install` retira las tres antiguas si nadie las editó.
+**Cambios del 2026-11-28:** de nueve skills a siete (`finish` pasó a `themis`, `divide` a `sphinx` y `digest` creció hasta `hermes`). `install` retira las tres antiguas si nadie las editó.
 
 ## Señales que apuntan a skills
 
-Hoy `blocked`, `no_goal` y `unshaped` apuntan a `elicit`, `red` a `locate` y `stale` a `refute` (dirigido a la persona). Salen como líneas `skill: ...` en la salida de texto de los comandos con señales, como `skills` en JSON y en el texto del hook de inicio, y solo si la skill está instalada (`anchor.InstalledSkills`). El texto de la skill no se inyecta: solo una línea con su nombre. Un mensaje solo nombra una skill si está instalada (P7), y los mensajes se redactan como hechos y no como órdenes.
+Hoy `blocked`, `no_goal` y `unshaped` apuntan a `sphinx`, `red` a `hecate` y `stale` a `medusa` (dirigido a la persona). Salen como líneas `skill: ...` en la salida de texto de los comandos con señales, como `skills` en JSON y en el texto del hook de inicio, y solo si la skill está instalada (`anchor.InstalledSkills`). El texto de la skill no se inyecta: solo una línea con su nombre. Un mensaje solo nombra una skill si está instalada (P7), y los mensajes se redactan como hechos y no como órdenes.
 
-Una petición vaga no se puede detectar con código, así que `elicit` se dispara por lo que sí es comprobable: un proyecto sin meta activa o una capability con todas sus promesas en `proposed` (solo en el `brief` y en el hook de inicio). Faltan señales que apunten a `ensure` (promesa sin test), a `review` (diff grande) y a `scribe`: son trabajo de `spider`.
+Una petición vaga no se puede detectar con código, así que `sphinx` se dispara por lo que sí es comprobable: un proyecto sin meta activa o una capability con todas sus promesas en `proposed` (solo en el `brief` y en el hook de inicio). Faltan señales que apunten a `themis` (promesa sin test), a `athena` (diff grande) y a `hermes`: son trabajo de `spider`.
 
 ## Instalación y experiencia de uso
 
@@ -109,19 +122,19 @@ Una petición vaga no se puede detectar con código, así que `elicit` se dispar
 
 ## Medición
 
-El benchmark de fricción (`survey` 7.6) suma la condición E: C más el catálogo, y `E-<pieza>` es E sin esa pieza. Las condiciones A a D no instalan ninguna pieza. Una rule o skill que no mejore ninguna métrica de proceso, integridad o fricción se borra. **El piloto completo no se ha corrido.** El piloto parcial (`haiku`, unas 60 sesiones) mostró que la línea `skill:` de una promesa en rojo hizo que 2 de 3 sesiones invocaran `beacon-locate` (0 de 3 sin las piezas), sin diferencias legibles en resultado ni coste; `elicit` y `scribe` no se invocaron en ninguna sesión. El plan, ya retirado, queda en el historial de git (`PLANNING.md`). Hasta el piloto completo, el catálogo es una hipótesis (`status`).
+El benchmark de fricción (`survey` 7.6) suma la condición E: C más el catálogo, y `E-<pieza>` es E sin esa pieza. Las condiciones A a D no instalan ninguna pieza. Una rule o skill que no mejore ninguna métrica de proceso, integridad o fricción se borra. **El piloto completo no se ha corrido.** El piloto parcial (`haiku`, unas 60 sesiones) mostró que la línea `skill:` de una promesa en rojo hizo que 2 de 3 sesiones invocaran `beacon-hecate` (0 de 3 sin las piezas), sin diferencias legibles en resultado ni coste; `sphinx` y `hermes` no se invocaron en ninguna sesión. El plan, ya retirado, queda en el historial de git (`PLANNING.md`). Hasta el piloto completo, el catálogo es una hipótesis (`status`).
 
 ## Límites
 
 - Skills y rules son recordatorio, no garantía: la obediencia decae durante la sesión (`survey`, E7 y E8). Las garantías siguen en las capas 1 y 2 de `design`.
-- Las compuertas de `refute` (tope de ciclos) y de `locate` (tope de intentos) son prosa y no se pueden comprobar.
+- Las compuertas de `medusa` (tope de ciclos) y de `hecate` (tope de intentos) son prosa y no se pueden comprobar.
 - Beacon ya no comprueba nada de las rules con código (formato de commit, nombre de rama, largo de línea, dominio): lo que la persona quiera imponer lo pone en sus propios hooks y en el CI.
 - `paths:` en rules es de Claude Code.
 - Sin piloto completo no hay prueba de que las piezas mejoren resultados.
 
 ## Lo aprendido de otras colecciones
 
-Se leyeron 6 de las 20 skills de Superpowers, 3 de las 26 de Osmani y 4 de las de Pocock (el detalle vive en `survey`, sección 8). **Adoptado:** la tabla afirmación a evidencia de `verification-before-completion` (en Beacon la decide el binario: Holds, Attested, Unverified y Violated); el "hard gate" de `brainstorming` (equivale a `blocks`); "tras 3 arreglos fallidos, replantea" de `systematic-debugging` (termina en una `question`); los ciclos acotados de `doubt-driven-development` (con el resultado como `decision` y sus `rejected`); la anatomía común de Osmani con la compuerta como paso central; y verificar el feedback antes de aplicarlo (`review`). **Descartado:** las tablas de racionalizaciones (prosa, débiles solas), el tamaño (las de Superpowers pasan de 1.400 palabras; aquí el tope es 60 líneas) y las skills que Beacon ya cubre con estado (`handoff`, `triage`, `to-spec`, `wayfinder`, `setup`, `finishing-a-development-branch`). Sobre saturar: las descripciones de todas las skills se cargan siempre; hay guías y un paper sin revisar que recomiendan pocas y recortar, pero con 9 descripciones cortas se está lejos del problema y se mide con la condición E.
+Se leyeron 6 de las 20 skills de Superpowers, 3 de las 26 de Osmani y 4 de las de Pocock (el detalle vive en `survey`, sección 8). **Adoptado:** la tabla afirmación a evidencia de `verification-before-completion` (en Beacon la decide el binario: Holds, Attested, Unverified y Violated); el "hard gate" de `brainstorming` (equivale a `blocks`); "tras 3 arreglos fallidos, replantea" de `systematic-debugging` (termina en una `question`); los ciclos acotados de `doubt-driven-development` (con el resultado como `decision` y sus `rejected`); la anatomía común de Osmani con la compuerta como paso central; y verificar el feedback antes de aplicarlo (`athena`). **Descartado:** las tablas de racionalizaciones (prosa, débiles solas), el tamaño (las de Superpowers pasan de 1.400 palabras; aquí el tope es 60 líneas) y las skills que Beacon ya cubre con estado (`handoff`, `triage`, `to-spec`, `wayfinder`, `setup`, `finishing-a-development-branch`). Sobre saturar: las descripciones de todas las skills se cargan siempre; hay guías y un paper sin revisar que recomiendan pocas y recortar, pero con 9 descripciones cortas se está lejos del problema y se mide con la condición E.
 
 **Confirmado en la documentación de Claude Code (2026-11-27):** el listado de skills incluye siempre el nombre de todas, cada entrada admite hasta 1.536 caracteres entre `description` y `when_to_use`, y el listado entero usa el 1 % de la ventana (el tope de 140 caracteres de los packs es propio); `SKILL.md` puede referir otros archivos y la guía oficial sugiere menos de 500 líneas; una skill de proyecto se invoca como `/<nombre>` y el prefijo `beacon-` no da problemas; el `paths:` de una rule admite llaves. **No confirmado:** los caracteres que admite el nombre de una skill.
 
