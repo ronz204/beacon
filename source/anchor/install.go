@@ -73,6 +73,8 @@ func (a Anchor) Uninstall(
 		return InstallView{}, err
 	}
 
+	pieces = append(pieces, a.catalog.Superseded()...)
+
 	plan, err := a.planner.Withdraw(
 		ctx,
 		agentOptions(everything, pieces, nil),
@@ -257,6 +259,7 @@ func (a Anchor) selection(
 	}
 
 	every, err := a.catalog.Everything(binding)
+	every = append(every, a.catalog.Superseded()...)
 
 	return pieces, retiredFrom(every, pieces), err
 }

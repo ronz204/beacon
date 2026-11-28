@@ -23,8 +23,8 @@ const (
 
 var packPieces = []string{
 	"record", "pledge", "frugal", "locale", "vendor", "secure",
-	"format", "errors", "elicit", "ensure", "finish", "locate", "digest",
-	"tailor", "review", "refute", "divide",
+	"format", "errors", "elicit", "scribe", "ensure", "locate", "review",
+	"tailor", "refute",
 }
 
 type Beacon func(directory string, args ...string) (string, error)

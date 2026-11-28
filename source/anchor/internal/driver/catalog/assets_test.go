@@ -16,7 +16,7 @@ import (
 
 const (
 	ruleLimit  = 40
-	skillLimit = 60
+	skillLimit = 90
 )
 
 var (

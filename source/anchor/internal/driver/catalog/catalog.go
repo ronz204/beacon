@@ -20,6 +20,7 @@ const (
 	templateSuffix   = ".tmpl"
 	ruleSuffix       = ".md"
 	variantSeparator = "."
+	stub             = "---\n---\n"
 )
 
 type Language struct {
@@ -138,6 +139,23 @@ func (c Catalog) Everything(binding Binding) ([]agents.Piece, error) {
 	binding.everyone = true
 
 	return c.piecesOf(packs, binding)
+}
+
+var supersededSkills = []string{"finish", "divide", "digest"}
+
+func (Catalog) Superseded() []agents.Piece {
+	pieces := make([]agents.Piece, 0, len(supersededSkills))
+
+	for _, name := range supersededSkills {
+		pieces = append(pieces, agents.Piece{
+			Pack:    "core",
+			Kind:    agents.PieceSkill,
+			Name:    name,
+			Content: stub,
+		})
+	}
+
+	return pieces
 }
 
 func (c Catalog) Select(
