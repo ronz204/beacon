@@ -42,7 +42,7 @@ El miedo es que cada lenguaje exija reescribir cada rule. Se separa **la intenci
 
 1. **Universal:** archivo fijo (`record`, `frugal`).
 2. **Paramétrica:** plantilla con huecos `{{clave}}` que el **binario** rellena con `text/template` (biblioteca estándar) a partir de `packs:` en `config.yaml` y del escaneo de `init`: idioma, tipos de commit, archivos de test o manifiestos del stack (que entran en el `paths:` de la rule). Sin agente: el resultado es determinista, así que instalar, actualizar y desinstalar son idempotentes.
-3. **Ligada al stack:** `format`, `errors` y `domain` se escriben para un lenguaje y su archivo se llama `<nombre>.<stack>.md` (`format.go.md`); se instalan solo si `stacks` incluye ese stack, y el nombre instalado no cambia (`beacon-format`). Go viene incluido. Sin el stack no se instalan, y `install` las retira si el stack se quita (`Everything` las conserva para eso). `secure` es paramétrica: toma los `paths:` del código del stack. El agente **no escribe la rule**: `tailor` propone el binding y la persona lo aprueba.
+3. **Ligada al lenguaje:** `format`, `errors` y `domain` se escriben por lenguaje y su archivo se llama `<nombre>.<lenguaje>.md` (`format.go.md`, `format.ts.md`, `format.py.md`). Los stacks se ligan a un lenguaje (`go`→`go`, `bun` y `node`→`ts`, `python`→`py`) y la variante se instala si algún stack de `stacks` es de ese lenguaje. Con un solo lenguaje el archivo instalado es `beacon-format.md`; con más de uno, cada variante lleva su sufijo (`beacon-format-go.md`, `beacon-format-py.md`) y el sufijo se pone o se quita al volver a instalar, sin dejar el archivo viejo. `--skip format` quita todas las variantes. Sin el lenguaje no se instala, y `install` la retira si el stack se quita (`Everything` las conserva para eso). `secure` es paramétrica: toma los `paths:` del código del stack y añade una línea con los riesgos propios de TS y de Python cuando están en uso. El agente **no escribe la rule**: `tailor` propone el binding y la persona lo aprueba.
 
 **Por qué no que el agente reescriba la rule:** cada proyecto acabaría con una rule irreproducible, no habría forma de actualizarla sin pisar lo editado, y se rompería la separación entre lo que decide el modelo y lo que decide el código.
 
@@ -63,7 +63,7 @@ packs:
 
 - `enabled`: todos los packs activos. La primera vez, `install` lo escribe explícito.
 - `skip`: piezas que no se instalan (opcional). Lo escribe `--skip <pieza>`.
-- `stacks`: lista con los nombres que ya detecta `init` (`go`, `bun`, `node`, `python`). Cada stack aporta su binding y los `paths:` de sus rules. Los cuatro stacks traen rutas de código, de pruebas y de manifiestos (una tabla del catálogo); solo Go trae además rules ligadas al stack (`format`, `errors` y `domain`, esta en `arch`). Sin un stack conocido, las rules cargan siempre.
+- `stacks`: lista con los nombres que ya detecta `init` (`go`, `bun`, `node`, `python`). Cada stack aporta su binding y los `paths:` de sus rules. Los cuatro stacks traen rutas de código, de pruebas y de manifiestos (una tabla del catálogo); los tres lenguajes (Go, TS y Python) traen `format`, `errors` y `domain` (esta en `arch`). Sin un stack conocido, las rules cargan siempre.
 - `language`: `code` (`en` por defecto) y `ui` (opcional; lo añade `tailor` o la persona).
 - `commit`: opcional; por defecto `min: 40` y `max: 50`, y solo importa con `git` activo.
 - **Validación:** Al cargar se valida la forma: nombres en minúsculas, números positivos y `min` sin pasar de `max`. Un pack o una pieza que no existen fallan al instalar (`pack_unknown`, `piece_unknown`) y `doctor` los cruzará en K7; un stack desconocido no falla, solo no trae binding.
@@ -79,12 +79,12 @@ packs:
 | `frugal` | Universal | La escalera de lo más barato primero y el cierre de lo omitido; los atajos con límite se anotan con `beacon record` | Código del stack; sin binding, siempre |
 | `locale` | Paramétrica | Un idioma para identificadores y errores, otro para la UI | Código del stack; sin binding, siempre |
 | `vendor` | Paramétrica | Una dependencia nueva se justifica con la escalera y queda como `decision` con sus alternativas descartadas | Solo manifiestos (`go.mod`, `package.json`, `pyproject.toml`...) |
-| `format` | Ligada a Go | Vertical sobre horizontal, sin comentarios, datos de prueba ficticios | `**/*.go` |
-| `errors` | Ligada a Go | Mensajes fijos, `%w` con una cláusula de contexto, `errors.Is`/`As`, manejar o devolver pero no ambos | `**/*.go` |
+| `format` | Ligada al lenguaje | Vertical sobre horizontal, sin comentarios (salvo directivas y el docstring de módulo en Python), datos de prueba ficticios | Código del lenguaje |
+| `errors` | Ligada al lenguaje | Mensajes fijos, causa conservada (`%w`, `cause`, `from`), no tragar errores, manejar o relanzar pero no ambos | Código del lenguaje |
 | `secure` | Paramétrica | Validar en los bordes de confianza, consultas y rutas sin concatenar, secretos fuera del código | Código del stack; sin binding, siempre |
 | `commit` | Paramétrica | Conventional Commits, atómicos, por fase | Siempre |
 | `branch` | Paramétrica | `<tipo>/<slug>` corto | Siempre |
-| `domain` | Ligada a Go (pack `arch`) | Dominio puro, contratos hacia adentro; 73 líneas, la única que pasa de 40 | `**/internal/domain/**` y `**/kernel/**` |
+| `domain` | Ligada al lenguaje (pack `arch`) | Dominio puro, contratos hacia adentro; 61 a 73 líneas, las únicas que pasan de 40 | `domain/` y `kernel/` del lenguaje (en Go, `internal/domain/`) |
 
 Una rule sin `paths:` carga al empezar la sesión, y una con `paths:` carga cuando el agente lee o edita un archivo que coincide (documentación de Claude Code). `commit` y `branch` no llevan `paths:`; las demás usan los de su binding. Si el YAML del encabezado no se puede leer, la rule queda sin `paths:` y carga siempre, así que una prueba renderiza cada rule y comprueba el encabezado.
 
