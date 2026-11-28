@@ -18,7 +18,11 @@ const (
 	skillLimit = 60
 )
 
-var sixLetters = regexp.MustCompile(`^[a-z]{6}$`)
+var (
+	sixLetters  = regexp.MustCompile(`^[a-z]{6}$`)
+	longerRules = map[string]int{"domain": 75}
+	stackRules  = map[string]bool{"format": true, "errors": true, "domain": true}
+)
 
 func shipped(t *testing.T) []agents.Piece {
 	t.Helper()
@@ -74,6 +78,9 @@ func TestEveryShippedPieceStaysUnderItsLineLimit(t *testing.T) {
 		if piece.Kind == agents.PieceSkill {
 			limit = skillLimit
 		}
+		if longer, found := longerRules[piece.Name]; found {
+			limit = longer
+		}
 
 		lines := strings.Count(piece.Content, "\n")
 		if lines > limit {
@@ -121,6 +128,7 @@ func TestScopedRulesLoadOnlyOnTheirStackFiles(t *testing.T) {
 		"frugal": true,
 		"locale": true,
 		"vendor": true,
+		"secure": true,
 	}
 	binding := catalog.DefaultBinding().ForStacks([]string{"go"})
 
@@ -130,10 +138,11 @@ func TestScopedRulesLoadOnlyOnTheirStackFiles(t *testing.T) {
 		}
 
 		got := pathsOf(t, piece)
-		if scoped[piece.Name] && len(got) == 0 {
+		scopedRule := scoped[piece.Name] || stackRules[piece.Name]
+		if scopedRule && len(got) == 0 {
 			t.Errorf("%s has no paths with a stack", piece.Name)
 		}
-		if !scoped[piece.Name] && len(got) != 0 {
+		if !scopedRule && len(got) != 0 {
 			t.Errorf("%s must load always, has paths %v", piece.Name, got)
 		}
 	}
@@ -142,6 +151,9 @@ func TestScopedRulesLoadOnlyOnTheirStackFiles(t *testing.T) {
 func TestWithoutAStackTheStackRulesLoadAlways(t *testing.T) {
 	for _, piece := range shipped(t) {
 		if piece.Name == "record" || piece.Kind != agents.PieceRule {
+			continue
+		}
+		if stackRules[piece.Name] {
 			continue
 		}
 

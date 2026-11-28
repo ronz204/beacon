@@ -172,3 +172,49 @@ func TestRenderedPiecesAlwaysUseLineFeeds(t *testing.T) {
 		}
 	}
 }
+
+func stacked() fstest.MapFS {
+	return fstest.MapFS{
+		"core/rules/plain.md":     {Data: []byte("---\n---\n# Plain\n")},
+		"core/rules/shaped.go.md": {Data: []byte("---\n---\n# Shaped\n")},
+	}
+}
+
+func TestAStackRuleIsChosenOnlyWithItsStack(t *testing.T) {
+	tool := catalog.New(stacked())
+
+	without, err := tool.Select([]string{"core"}, nil, catalog.DefaultBinding())
+	if err != nil {
+		t.Fatal(err)
+	}
+	with, err := tool.Select(
+		[]string{"core"},
+		nil,
+		catalog.DefaultBinding().ForStacks([]string{"go"}),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(without) != 1 || len(with) != 2 {
+		t.Errorf("without %v, with %v", names(without), names(with))
+	}
+}
+
+func TestEverythingKeepsTheStackRulesSoTheyCanBeRetired(t *testing.T) {
+	pieces, err := catalog.New(stacked()).Everything(catalog.DefaultBinding())
+	if err != nil || len(pieces) != 2 {
+		t.Errorf("pieces = %v, err %v", names(pieces), err)
+	}
+}
+
+func TestASkippedStackRuleIsKnownWithoutItsStack(t *testing.T) {
+	_, err := catalog.New(stacked()).Select(
+		[]string{"core"},
+		[]string{"shaped"},
+		catalog.DefaultBinding(),
+	)
+	if err != nil {
+		t.Errorf("err = %v", err)
+	}
+}

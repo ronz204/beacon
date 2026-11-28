@@ -19,6 +19,7 @@ const (
 	skillFile      = "SKILL.md"
 	templateSuffix = ".tmpl"
 	ruleSuffix     = ".md"
+	stackSeparator = "."
 )
 
 type Language struct {
@@ -34,9 +35,11 @@ type Commit struct {
 type Binding struct {
 	Language  Language
 	Commit    Commit
+	Stacks    []string
 	Code      []string
 	Tests     []string
 	Manifests []string
+	everyone  bool
 }
 
 type reach struct {
@@ -75,12 +78,17 @@ func (b Binding) ForStacks(stacks []string) Binding {
 			continue
 		}
 
+		b.Stacks = appendNew(b.Stacks, []string{stack})
 		b.Code = appendNew(b.Code, found.code)
 		b.Tests = appendNew(b.Tests, found.tests)
 		b.Manifests = appendNew(b.Manifests, found.manifests)
 	}
 
 	return b
+}
+
+func (b Binding) fits(stack string) bool {
+	return stack == "" || b.everyone || slices.Contains(b.Stacks, stack)
 }
 
 func appendNew(list, more []string) []string {
@@ -114,6 +122,8 @@ func (c Catalog) Everything(binding Binding) ([]agents.Piece, error) {
 		return nil, err
 	}
 
+	binding.everyone = true
+
 	return c.piecesOf(packs, binding)
 }
 
@@ -132,7 +142,10 @@ func (c Catalog) Select(
 		}
 	}
 
-	every, err := c.piecesOf(known, binding)
+	everyone := binding
+	everyone.everyone = true
+
+	every, err := c.piecesOf(known, everyone)
 	if err != nil {
 		return nil, err
 	}
@@ -213,8 +226,9 @@ func (c Catalog) rules(
 	var pieces []agents.Piece
 	for _, entry := range entries {
 		file := strings.TrimSuffix(entry.Name(), templateSuffix)
-		name, isRule := strings.CutSuffix(file, ruleSuffix)
-		if entry.IsDir() || !isRule {
+		named, isRule := strings.CutSuffix(file, ruleSuffix)
+		name, stack, _ := strings.Cut(named, stackSeparator)
+		if entry.IsDir() || !isRule || !binding.fits(stack) {
 			continue
 		}
 

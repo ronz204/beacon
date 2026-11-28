@@ -458,6 +458,34 @@ func TestInstallScopesTheRulesToTheStackAndLeavesGitAlwaysOn(t *testing.T) {
 	}
 }
 
+func TestTheGoRulesNeedTheGoStackAndArchNeedsItsPack(t *testing.T) {
+	bare := newBareRepository(t)
+	runInstall(t, bare, "--approve", "--pack", "core", "--pack", "arch")
+
+	for _, name := range []string{"format", "errors", "domain"} {
+		if present(bare, ".claude/rules/beacon-"+name+".md") {
+			t.Errorf("%s installed without the go stack", name)
+		}
+	}
+
+	root := utilities.NewRepository(t)
+	utilities.WriteFile(t, root, "go.mod", "module sample\n")
+	runInstall(t, root, "--approve")
+
+	if !present(root, ".claude/rules/beacon-format.md") {
+		t.Error("format missing with the go stack")
+	}
+	if present(root, ".claude/rules/beacon-domain.md") {
+		t.Error("domain installed without the arch pack")
+	}
+
+	runInstall(t, root, "--approve", "--pack", "core", "--pack", "arch")
+
+	if !present(root, ".claude/rules/beacon-domain.md") {
+		t.Error("domain missing with the arch pack")
+	}
+}
+
 func TestUninstallRemovesTheSkillFoldersToo(t *testing.T) {
 	root := newBareRepository(t)
 
