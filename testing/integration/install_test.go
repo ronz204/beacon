@@ -185,9 +185,7 @@ func TestInstallDoesNotDuplicateTheLineEndingRuleWrittenByHand(t *testing.T) {
 		t,
 		root,
 		".gitattributes",
-		".beacon/** text eol=lf linguist-generated\n"+
-			".claude/rules/beacon-*.md text eol=lf\n"+
-			".claude/skills/beacon-*/SKILL.md text eol=lf\n",
+		".beacon/** text eol=lf linguist-generated\n",
 	)
 
 	data := runInstall(t, root)

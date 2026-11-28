@@ -10,7 +10,6 @@ import (
 	"github.com/ronz204/beacon/source/anchor/internal/action"
 	"github.com/ronz204/beacon/source/anchor/internal/agents"
 	"github.com/ronz204/beacon/source/anchor/internal/agents/claude"
-	"github.com/ronz204/beacon/source/anchor/internal/agents/cursor"
 	"github.com/ronz204/beacon/source/anchor/internal/agents/git"
 	"github.com/ronz204/beacon/source/anchor/internal/agents/github"
 	"github.com/ronz204/beacon/source/anchor/internal/assets"
@@ -62,7 +61,6 @@ func New(ctx context.Context, directory string) (Anchor, error) {
 			Shared: shared,
 			Agents: []agents.Agent{
 				claude.Agent{},
-				cursor.Agent{},
 			},
 			Git: hook,
 			CI:  map[string]agents.Contribution{github.Name: workflow},

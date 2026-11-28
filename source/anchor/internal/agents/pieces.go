@@ -1,10 +1,6 @@
 package agents
 
 import (
-	"strings"
-
-	yaml "go.yaml.in/yaml/v4"
-
 	"github.com/ronz204/beacon/source/anchor/internal/domain/blocks"
 )
 
@@ -58,47 +54,4 @@ func Contribute(options Options, place Placer) (Contribution, error) {
 	}
 
 	return Contribution{Files: files, Retired: retired}, nil
-}
-
-type Scope struct {
-	Paths []string
-	Title string
-	Body  string
-}
-
-func ScopeOf(content string) Scope {
-	rest, found := strings.CutPrefix(content, "---\n")
-	if !found {
-		return Scope{Body: content}
-	}
-
-	var head struct {
-		Paths []string `yaml:"paths"`
-	}
-
-	text, body, closed := strings.Cut(rest, "---\n")
-	if !closed {
-		return Scope{Body: content}
-	}
-	_ = yaml.Unmarshal([]byte(text), &head)
-
-	return Scope{
-		Paths: head.Paths,
-		Title: titleOf(body),
-		Body:  strings.TrimLeft(body, "\n"),
-	}
-}
-
-func titleOf(body string) string {
-	for line := range strings.SplitSeq(body, "\n") {
-		if title, found := strings.CutPrefix(line, "# "); found {
-			return title
-		}
-	}
-
-	return ""
-}
-
-type Detectable interface {
-	Markers() []string
 }

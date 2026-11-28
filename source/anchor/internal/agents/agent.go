@@ -8,11 +8,10 @@ const (
 	MomentStart   Moment = "start"
 	MomentCompact Moment = "compact"
 	MomentEdit    Moment = "edit"
-	MomentStop    Moment = "stop"
 )
 
 func Moments() []Moment {
-	return []Moment{MomentStart, MomentCompact, MomentEdit, MomentStop}
+	return []Moment{MomentStart, MomentCompact, MomentEdit}
 }
 
 type Part string
@@ -22,7 +21,6 @@ const (
 	PartAttributes Part = "attributes"
 	PartImport     Part = "import"
 	PartPermission Part = "permission"
-	PartActor      Part = "actor"
 	PartHooks      Part = "hooks"
 	PartReinject   Part = "reinject"
 	PartPrecommit  Part = "precommit"

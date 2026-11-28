@@ -127,7 +127,7 @@ func TestInstallSkipsWhatTheFlagsLeaveOut(t *testing.T) {
 	}
 }
 
-func TestInstallReportsTheMomentClaudeCodeCannotCover(t *testing.T) {
+func TestInstallReportsNoMissingMomentForClaudeCode(t *testing.T) {
 	root := newBareRepository(t)
 
 	result := utilities.Beacon(t, root, "install", "--json", "--preview")
@@ -143,7 +143,7 @@ func TestInstallReportsTheMomentClaudeCodeCannotCover(t *testing.T) {
 	if len(data.Agents) != 1 || data.Agents[0].Name != "claude-code" {
 		t.Fatalf("agents = %+v", data.Agents)
 	}
-	if strings.Join(data.Agents[0].Missing, ",") != "stop" {
+	if len(data.Agents[0].Missing) != 0 {
 		t.Errorf("missing = %v", data.Agents[0].Missing)
 	}
 }

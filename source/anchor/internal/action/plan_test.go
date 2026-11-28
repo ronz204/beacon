@@ -155,7 +155,7 @@ func TestApplyBacksUpExistingFilesOnly(t *testing.T) {
 
 func TestPlanNamesTheMomentsAnAgentCannotCover(t *testing.T) {
 	files := double.NewFiles(map[string]string{})
-	covers := []agents.Moment{agents.MomentStart, agents.MomentStop}
+	covers := []agents.Moment{agents.MomentStart, agents.MomentEdit}
 
 	plan, err := newPlanner(t, files, sampleAgent{covers: covers}).Plan(
 		context.Background(),
@@ -165,7 +165,7 @@ func TestPlanNamesTheMomentsAnAgentCannotCover(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []agents.Moment{agents.MomentCompact, agents.MomentEdit}
+	want := []agents.Moment{agents.MomentCompact}
 	if !slices.Equal(plan.Agents[0].Missing, want) {
 		t.Errorf("missing = %v, want %v", plan.Agents[0].Missing, want)
 	}

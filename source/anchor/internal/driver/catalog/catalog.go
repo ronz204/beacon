@@ -19,7 +19,6 @@ const (
 	skillFile      = "SKILL.md"
 	templateSuffix = ".tmpl"
 	ruleSuffix     = ".md"
-	stub           = "---\n---\n"
 )
 
 type Language struct {
@@ -78,22 +77,6 @@ func (c Catalog) Select(
 	return slices.DeleteFunc(every, func(piece agents.Piece) bool {
 		return slices.Contains(skip, piece.Name)
 	}), nil
-}
-
-var supersededNames = []string{"finish", "divide", "digest"}
-
-func (Catalog) Superseded() []agents.Piece {
-	pieces := make([]agents.Piece, 0, len(supersededNames))
-
-	for _, name := range supersededNames {
-		pieces = append(pieces, agents.Piece{
-			Kind:    agents.PieceSkill,
-			Name:    name,
-			Content: stub,
-		})
-	}
-
-	return pieces
 }
 
 func hasPiece(pieces []agents.Piece, name string) bool {

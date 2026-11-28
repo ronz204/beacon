@@ -98,34 +98,3 @@ func removeSkill(t *testing.T, root, name string) {
 		t.Fatal(err)
 	}
 }
-
-func TestInstallRetiresTheSkillsThatWereFoldedIntoOthers(t *testing.T) {
-	root := utilities.NewRepository(t)
-	utilities.Beacon(t, root, "install", "--approve")
-
-	ensure := utilities.ReadFile(
-		t, filepath.Join(root, ".claude/skills/beacon-ensure/SKILL.md"),
-	)
-	for _, name := range []string{"finish", "divide", "digest"} {
-		utilities.WriteFile(
-			t, root, ".claude/skills/beacon-"+name+"/SKILL.md", ensure,
-		)
-	}
-
-	result := utilities.Beacon(t, root, "install", "--approve")
-
-	if result.Code != 0 {
-		t.Fatalf("install: %+v", result)
-	}
-	for _, name := range []string{"finish", "divide", "digest"} {
-		folder := filepath.Join(root, ".claude/skills/beacon-"+name)
-		if _, err := os.Stat(folder); err == nil {
-			t.Errorf("beacon-%s was not retired", name)
-		}
-	}
-	if _, err := os.Stat(
-		filepath.Join(root, ".claude/skills/beacon-scribe/SKILL.md"),
-	); err != nil {
-		t.Errorf("beacon-scribe missing: %v", err)
-	}
-}

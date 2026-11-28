@@ -132,11 +132,3 @@ func TestRenderedPiecesAlwaysUseLineFeeds(t *testing.T) {
 		}
 	}
 }
-
-func TestTheOldSkillsAreListedAsSuperseded(t *testing.T) {
-	old := catalog.New(sample()).Superseded()
-
-	if len(old) != 3 || old[0].Name != "finish" {
-		t.Errorf("superseded = %v", names(old))
-	}
-}
