@@ -141,7 +141,7 @@ Se aplica P4: cero comandos que aprender, valor en la primera sesión, ninguna c
 
 ## Medición
 
-El benchmark de fricción (`survey` 7.6) suma la condición E: C más `core`. La ablación de una pieza se hace con `--skip`. Una rule o skill que no mejore ninguna métrica de proceso, integridad o fricción se borra. **El piloto completo del benchmark aún no se ha corrido** (K9 hizo una primera medición de 8 sesiones sin diferencias legibles y sin que ninguna sesión usara una skill: `PLANNING.md`), así que hasta entonces los packs son una hipótesis (`status`).
+El benchmark de fricción (`survey` 7.6) suma la condición E: C más `core`. La ablación de una pieza se hace con `--skip`. Una rule o skill que no mejore ninguna métrica de proceso, integridad o fricción se borra. **El piloto completo del benchmark aún no se ha corrido** (K9 corrió 40 sesiones con `haiku`: la línea `skill:` de una promesa en rojo hizo que 2 de 3 sesiones invocaran `beacon-locate` (0 de 3 sin packs), sin diferencias legibles en resultado ni coste; el detalle y los límites están en `PLANNING.md`), así que hasta entonces los packs son una hipótesis (`status`).
 
 ## Compilar rules en comprobaciones
 
