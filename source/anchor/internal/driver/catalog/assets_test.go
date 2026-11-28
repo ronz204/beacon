@@ -214,8 +214,8 @@ func TestEverySkillDescriptionFitsTheListingBudget(t *testing.T) {
 	}
 }
 
-func TestOnlyTailorAndRefuteAreLeftToThePerson(t *testing.T) {
-	personOnly := map[string]bool{"tailor": true, "refute": true}
+func TestOnlyClothoAndMedusaAreLeftToThePerson(t *testing.T) {
+	personOnly := map[string]bool{"clotho": true, "medusa": true}
 
 	for _, piece := range shipped(t) {
 		if piece.Kind != agents.PieceSkill {

@@ -29,7 +29,7 @@ func installSkills(t *testing.T, names ...string) string {
 }
 
 func TestEachSignalPointsToItsSkill(t *testing.T) {
-	root := installSkills(t, "elicit", "locate", "refute")
+	root := installSkills(t, "sphinx", "hecate", "medusa")
 	signals := []spider.Signal{
 		{Kind: "blocked", Record: "bc-0001"},
 		{Kind: "red", Record: "bc-0002"},
@@ -41,9 +41,9 @@ func TestEachSignalPointsToItsSkill(t *testing.T) {
 	got := skillPointers(root, signals)
 
 	want := []string{
-		"beacon-elicit covers an open question that blocks work",
-		"beacon-locate covers a red promise",
-		"the person can run /beacon-refute for a stale decision",
+		"beacon-sphinx covers an open question that blocks work",
+		"beacon-hecate covers a red promise",
+		"the person can run /beacon-medusa for a stale decision",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("pointers = %q", got)
@@ -51,7 +51,7 @@ func TestEachSignalPointsToItsSkill(t *testing.T) {
 }
 
 func TestASkillThatIsNotInstalledIsNeverNamed(t *testing.T) {
-	root := installSkills(t, "locate")
+	root := installSkills(t, "hecate")
 	signals := []spider.Signal{
 		{Kind: "blocked", Record: "bc-0001"},
 		{Kind: "stale", Record: "bc-0002"},
@@ -63,7 +63,7 @@ func TestASkillThatIsNotInstalledIsNeverNamed(t *testing.T) {
 }
 
 func TestTheShapeSignalsShareOneLine(t *testing.T) {
-	root := installSkills(t, "elicit")
+	root := installSkills(t, "sphinx")
 	signals := []spider.Signal{
 		{Kind: "no_goal"},
 		{Kind: "unshaped", Record: "bc-0006"},
@@ -71,7 +71,7 @@ func TestTheShapeSignalsShareOneLine(t *testing.T) {
 
 	got := skillPointers(root, signals)
 
-	want := []string{"beacon-elicit covers a product that is not shaped yet"}
+	want := []string{"beacon-sphinx covers a product that is not shaped yet"}
 	if !slices.Equal(got, want) {
 		t.Errorf("pointers = %q", got)
 	}

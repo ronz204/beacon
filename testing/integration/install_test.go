@@ -393,13 +393,13 @@ func TestUninstallRemovesTheSkillFoldersToo(t *testing.T) {
 	root := newBareRepository(t)
 
 	runInstall(t, root)
-	if !present(root, ".claude/skills/beacon-elicit/SKILL.md") {
+	if !present(root, ".claude/skills/beacon-sphinx/SKILL.md") {
 		t.Fatal("the skill was not installed")
 	}
 
 	runInstall(t, root, "--uninstall")
 
-	if present(root, ".claude/skills/beacon-elicit") {
+	if present(root, ".claude/skills/beacon-sphinx") {
 		t.Error("uninstall left the skill folder")
 	}
 }

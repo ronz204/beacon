@@ -23,8 +23,8 @@ const (
 
 var catalogPieces = []string{
 	"record", "pledge", "frugal", "locale", "vendor", "secure",
-	"errors", "elicit", "scribe", "ensure", "locate", "review", "tailor",
-	"refute",
+	"errors", "sphinx", "hermes", "themis", "hecate", "athena", "clotho",
+	"medusa",
 }
 
 type Beacon func(directory string, args ...string) (string, error)

@@ -2,7 +2,7 @@
 description: Build a promise test-first, then run the checks and report each promise's real state before saying the work is done.
 ---
 
-# Ensure
+# Themis
 
 Make a promise true with a test that fails first, and claim nothing without fresh evidence from this session.
 

@@ -94,9 +94,9 @@ func TestASkillOpenedWithReadOrTheSkillToolIsCounted(t *testing.T) {
 	stream := strings.Join([]string{
 		`{"type":"assistant","message":{"content":[{"type":"tool_use",` +
 			`"name":"Read","input":{"file_path":"C:/p/.claude/skills/` +
-			`beacon-elicit/SKILL.md"}}]}}`,
+			`beacon-sphinx/SKILL.md"}}]}}`,
 		`{"type":"assistant","message":{"content":[{"type":"tool_use",` +
-			`"name":"Skill","input":{"skill":"beacon-locate"}}]}}`,
+			`"name":"Skill","input":{"skill":"beacon-hecate"}}]}}`,
 		`{"type":"assistant","message":{"content":[{"type":"tool_use",` +
 			`"name":"Skill","input":{"skill":"other-skill"}}]}}`,
 		`{"type":"result","result":"done"}`,

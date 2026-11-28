@@ -2,7 +2,7 @@
 description: Interview the person, one question at a time, to shape the product into a goal, capabilities and promises. Use it for vague or new work.
 ---
 
-# Elicit
+# Sphinx
 
 Shape the product with the person by asking, and write down what you learn. Closing open questions is a by-product: the aim is a product that can be described as promises you could test.
 

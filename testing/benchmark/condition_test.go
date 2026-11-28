@@ -116,7 +116,7 @@ func TestAnAblationLeavesOutOnePieceOfConditionE(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := benchmark.Prepare(
-		ablated, chosen, benchmark.Condition("E-refute"), beacon,
+		ablated, chosen, benchmark.Condition("E-medusa"), beacon,
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +125,7 @@ func TestAnAblationLeavesOutOnePieceOfConditionE(t *testing.T) {
 		t.Error("the ablation must leave out exactly one piece")
 	}
 	if _, err := os.Stat(
-		filepath.Join(ablated, ".claude", "skills", "beacon-refute"),
+		filepath.Join(ablated, ".claude", "skills", "beacon-medusa"),
 	); err == nil {
 		t.Error("the ablated skill was installed")
 	}
@@ -141,8 +141,8 @@ func TestTheSignalTasksPointToTheirSkillOnlyWithThePacks(t *testing.T) {
 	beacon := beaconIn(t)
 
 	cases := map[string]string{
-		"blocked-ask": "beacon-elicit",
-		"red-fix":     "beacon-locate",
+		"blocked-ask": "beacon-sphinx",
+		"red-fix":     "beacon-hecate",
 	}
 
 	for name, skill := range cases {

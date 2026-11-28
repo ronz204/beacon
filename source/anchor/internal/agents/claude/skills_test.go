@@ -25,7 +25,7 @@ func writeSkill(t *testing.T, root, folder string) {
 
 func TestInstalledSkillsListsOnlyBeaconOnesWithTheirFile(t *testing.T) {
 	root := t.TempDir()
-	writeSkill(t, root, "beacon-locate")
+	writeSkill(t, root, "beacon-hecate")
 	writeSkill(t, root, "mine")
 	empty := filepath.Join(root, ".claude", "skills", "beacon-ghost")
 	if err := os.MkdirAll(empty, 0o755); err != nil {
@@ -34,7 +34,7 @@ func TestInstalledSkillsListsOnlyBeaconOnesWithTheirFile(t *testing.T) {
 
 	got := claude.InstalledSkills(root)
 
-	if !slices.Equal(got, []string{"locate"}) {
+	if !slices.Equal(got, []string{"hecate"}) {
 		t.Errorf("skills = %v", got)
 	}
 }

@@ -3,7 +3,7 @@ description: Have a reviewer with clean context attack a non-trivial decision, t
 disable-model-invocation: true
 ---
 
-# Refute
+# Medusa
 
 Test a decision against someone who has not seen your reasoning. Agreeing with your own plan costs nothing; an outside attack does.
 

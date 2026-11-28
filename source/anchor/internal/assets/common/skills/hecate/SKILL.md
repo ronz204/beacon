@@ -2,7 +2,7 @@
 description: Find the root cause of a failing check or a bug before fixing it, and leave the regression as a promise.
 ---
 
-# Locate
+# Hecate
 
 Understand why it fails before changing anything. A fix without a known cause moves the failure somewhere else.
 

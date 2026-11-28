@@ -15,23 +15,23 @@ type skillPointer struct {
 
 var pointers = map[string]skillPointer{
 	"blocked": {
-		skill:  "elicit",
+		skill:  "sphinx",
 		covers: "an open question that blocks work",
 	},
 	"no_goal": {
-		skill:  "elicit",
+		skill:  "sphinx",
 		covers: "a product that is not shaped yet",
 	},
 	"unshaped": {
-		skill:  "elicit",
+		skill:  "sphinx",
 		covers: "a product that is not shaped yet",
 	},
 	"red": {
-		skill:  "locate",
+		skill:  "hecate",
 		covers: "a red promise",
 	},
 	"stale": {
-		skill:  "refute",
+		skill:  "medusa",
 		covers: "a stale decision",
 		person: true,
 	},

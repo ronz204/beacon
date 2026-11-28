@@ -3,7 +3,7 @@ description: Adjust the Beacon catalog to this project by proposing a change to 
 disable-model-invocation: true
 ---
 
-# Tailor
+# Clotho
 
 Fit the installed rules to the project without writing rules by hand. Every rule file is rendered from the `catalog:` section, so that section is the only thing to change.
 
@@ -17,7 +17,7 @@ Fit the installed rules to the project without writing rules by hand. Every rule
 
 ```yaml
 catalog:
-  skip: [refute]            # pieces left out, by name
+  skip: [medusa]            # pieces left out, by name
   language:
     code: en                # identifiers and errors
     ui: es                  # optional: the text a user reads on screen

@@ -2,7 +2,7 @@
 description: Write Beacon records and summaries clearly, from promises and goals to decisions, questions, guides, handoffs and PR text.
 ---
 
-# Scribe
+# Hermes
 
 Write for a reader who was not in the session and cannot ask you what you meant.
 

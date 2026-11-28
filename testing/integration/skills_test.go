@@ -53,12 +53,12 @@ func TestASignalNamesItsSkillOnlyWhenTheSkillIsInstalled(t *testing.T) {
 
 	after := briefSkills(t, root)
 	if len(after.Skills) == 0 ||
-		!strings.Contains(after.Skills[0], "beacon-elicit") {
+		!strings.Contains(after.Skills[0], "beacon-sphinx") {
 		t.Errorf("skills = %v", after.Skills)
 	}
 
 	text := utilities.Beacon(t, root, "brief").Stdout
-	if !strings.Contains(text, "skill: beacon-elicit") {
+	if !strings.Contains(text, "skill: beacon-sphinx") {
 		t.Errorf("the text output lacks the skill line:\n%s", text)
 	}
 }
@@ -76,7 +76,7 @@ func TestDoctorWarnsOfMissingAndEditedPackPieces(t *testing.T) {
 	utilities.WriteFile(t, root, rule, utilities.ReadFile(
 		t, root+"/"+rule,
 	)+"- mine\n")
-	removeSkill(t, root, "beacon-scribe")
+	removeSkill(t, root, "beacon-hermes")
 
 	result := utilities.Beacon(t, root, "doctor")
 

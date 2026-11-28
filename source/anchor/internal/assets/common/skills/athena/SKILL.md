@@ -2,7 +2,7 @@
 description: Review a diff against the promises and non-goals it touches, and check review feedback before applying it.
 ---
 
-# Review
+# Athena
 
 Judge a change by what the project promised, not by taste.
 
