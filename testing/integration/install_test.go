@@ -486,6 +486,64 @@ func TestTheGoRulesNeedTheGoStackAndArchNeedsItsPack(t *testing.T) {
 	}
 }
 
+func TestTwoLanguagesGetOneRulePerLanguageWithASuffix(t *testing.T) {
+	root := utilities.NewRepository(t)
+	utilities.WriteFile(t, root, "go.mod", "module sample\n")
+	utilities.WriteFile(t, root, "pyproject.toml", "[project]\n")
+
+	runInstall(t, root, "--approve")
+
+	for _, name := range []string{"format-go", "format-py", "errors-go"} {
+		if !present(root, ".claude/rules/beacon-"+name+".md") {
+			t.Errorf("%s missing", name)
+		}
+	}
+	if present(root, ".claude/rules/beacon-format.md") {
+		t.Error("the plain name is left beside the suffixed ones")
+	}
+
+	runInstall(t, root, "--uninstall")
+
+	if present(root, ".claude/rules/beacon-format-go.md") {
+		t.Error("uninstall left a language rule")
+	}
+}
+
+func TestAddingALanguageRenamesTheRuleAndDroppingItBringsTheNameBack(
+	t *testing.T,
+) {
+	root := utilities.NewRepository(t)
+	utilities.WriteFile(t, root, "go.mod", "module sample\n")
+	runInstall(t, root, "--approve")
+
+	if !present(root, ".claude/rules/beacon-format.md") {
+		t.Fatal("one language must keep the plain name")
+	}
+
+	grown := strings.Replace(
+		configText(t, root), "stacks: [go]", "stacks: [go, python]", 1,
+	)
+	utilities.WriteFile(t, root, ".beacon/config.yaml", grown)
+	runInstall(t, root, "--approve")
+
+	if present(root, ".claude/rules/beacon-format.md") ||
+		!present(root, ".claude/rules/beacon-format-py.md") {
+		t.Error("the rule was not renamed per language")
+	}
+
+	shrunk := strings.Replace(
+		configText(t, root), "stacks: [go, python]", "stacks: [python]", 1,
+	)
+	utilities.WriteFile(t, root, ".beacon/config.yaml", shrunk)
+	runInstall(t, root, "--approve")
+
+	if !present(root, ".claude/rules/beacon-format.md") ||
+		present(root, ".claude/rules/beacon-format-go.md") ||
+		present(root, ".claude/rules/beacon-format-py.md") {
+		t.Error("the plain name did not come back")
+	}
+}
+
 func TestUninstallRemovesTheSkillFoldersToo(t *testing.T) {
 	root := newBareRepository(t)
 

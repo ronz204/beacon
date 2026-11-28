@@ -42,6 +42,7 @@ type Piece struct {
 	Pack    string
 	Kind    PieceKind
 	Name    string
+	Variant string
 	Content string
 }
 

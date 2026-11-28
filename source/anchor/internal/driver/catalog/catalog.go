@@ -14,12 +14,12 @@ import (
 )
 
 const (
-	rulesFolder    = "rules"
-	skillsFolder   = "skills"
-	skillFile      = "SKILL.md"
-	templateSuffix = ".tmpl"
-	ruleSuffix     = ".md"
-	stackSeparator = "."
+	rulesFolder      = "rules"
+	skillsFolder     = "skills"
+	skillFile        = "SKILL.md"
+	templateSuffix   = ".tmpl"
+	ruleSuffix       = ".md"
+	variantSeparator = "."
 )
 
 type Language struct {
@@ -87,8 +87,21 @@ func (b Binding) ForStacks(stacks []string) Binding {
 	return b
 }
 
-func (b Binding) fits(stack string) bool {
-	return stack == "" || b.everyone || slices.Contains(b.Stacks, stack)
+var languageOf = map[string]string{
+	"go":     "go",
+	"bun":    "ts",
+	"node":   "ts",
+	"python": "py",
+}
+
+func (b Binding) Uses(language string) bool {
+	return slices.ContainsFunc(b.Stacks, func(stack string) bool {
+		return languageOf[stack] == language
+	})
+}
+
+func (b Binding) fits(language string) bool {
+	return language == "" || b.everyone || b.Uses(language)
 }
 
 func appendNew(list, more []string) []string {
@@ -227,8 +240,8 @@ func (c Catalog) rules(
 	for _, entry := range entries {
 		file := strings.TrimSuffix(entry.Name(), templateSuffix)
 		named, isRule := strings.CutSuffix(file, ruleSuffix)
-		name, stack, _ := strings.Cut(named, stackSeparator)
-		if entry.IsDir() || !isRule || !binding.fits(stack) {
+		name, variant, _ := strings.Cut(named, variantSeparator)
+		if entry.IsDir() || !isRule || !binding.fits(variant) {
 			continue
 		}
 
@@ -241,6 +254,7 @@ func (c Catalog) rules(
 			Pack:    pack,
 			Kind:    agents.PieceRule,
 			Name:    name,
+			Variant: variant,
 			Content: content,
 		})
 	}

@@ -263,7 +263,9 @@ func (a Anchor) selection(
 func retiredFrom(every, chosen []agents.Piece) []agents.Piece {
 	chosenSomewhere := func(piece agents.Piece) bool {
 		return slices.ContainsFunc(chosen, func(other agents.Piece) bool {
-			return other.Pack == piece.Pack && other.Name == piece.Name
+			return other.Pack == piece.Pack &&
+				other.Name == piece.Name &&
+				other.Variant == piece.Variant
 		})
 	}
 

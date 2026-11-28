@@ -73,7 +73,7 @@ func (Agent) Contribute(
 		return agents.Contribution{}, err
 	}
 
-	contribution.Retired, err = pieceFiles(options.Retired)
+	contribution.Retired, err = leftovers(options, contribution.Files)
 
 	return contribution, err
 }

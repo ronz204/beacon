@@ -3,6 +3,7 @@ package catalog_test
 import (
 	"io/fs"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -22,6 +23,11 @@ var (
 	sixLetters  = regexp.MustCompile(`^[a-z]{6}$`)
 	longerRules = map[string]int{"domain": 75}
 	stackRules  = map[string]bool{"format": true, "errors": true, "domain": true}
+	extensions  = map[string][]string{
+		"go": {".go"},
+		"ts": {".ts", ".js"},
+		"py": {".py"},
+	}
 )
 
 func shipped(t *testing.T) []agents.Piece {
@@ -236,4 +242,62 @@ func TestOnlyTailorAndRefuteAreLeftToThePerson(t *testing.T) {
 			t.Errorf("%s disabled = %v", piece.Name, head.Disabled)
 		}
 	}
+}
+
+func TestEveryLanguageRuleIsScopedToItsOwnFiles(t *testing.T) {
+	for _, piece := range shipped(t) {
+		extension, bound := extensions[piece.Variant]
+		if !bound {
+			continue
+		}
+
+		for _, glob := range pathsOf(t, piece) {
+			if !reaches(glob, extension) &&
+				!strings.HasSuffix(glob, "/internal/domain/**") &&
+				!strings.HasSuffix(glob, "/kernel/**") {
+				t.Errorf("%s (%s) reaches %s", piece.Name, piece.Variant, glob)
+			}
+		}
+	}
+}
+
+func TestEveryLanguageHasTheSameStackRules(t *testing.T) {
+	found := map[string][]string{}
+	for _, piece := range shipped(t) {
+		if piece.Variant != "" {
+			found[piece.Variant] = append(found[piece.Variant], piece.Name)
+		}
+	}
+
+	for _, language := range []string{"go", "ts", "py"} {
+		if len(found[language]) != 3 {
+			t.Errorf("%s has %v", language, found[language])
+		}
+	}
+}
+
+func TestSecureNamesTheRisksOfTheLanguagesInUse(t *testing.T) {
+	binding := catalog.DefaultBinding().ForStacks([]string{"bun", "python"})
+
+	for _, piece := range shippedWith(t, binding) {
+		if piece.Name != "secure" {
+			continue
+		}
+
+		if !strings.Contains(piece.Content, "innerHTML") ||
+			!strings.Contains(piece.Content, "pickle") {
+			t.Errorf("language risks missing: %s", piece.Content)
+		}
+	}
+	for _, piece := range shipped(t) {
+		if piece.Name == "secure" && strings.Contains(piece.Content, "pickle") {
+			t.Errorf("python risks without python: %s", piece.Content)
+		}
+	}
+}
+
+func reaches(glob string, extensions []string) bool {
+	return slices.ContainsFunc(extensions, func(extension string) bool {
+		return strings.Contains(glob, extension)
+	})
 }

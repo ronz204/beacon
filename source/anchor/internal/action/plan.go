@@ -297,7 +297,11 @@ func (w *workspace) withdraw(
 		}
 	}
 
-	return w.release(ctx, contribution.Files, true)
+	if err := w.release(ctx, contribution.Files, true); err != nil {
+		return err
+	}
+
+	return w.release(ctx, contribution.Retired, false)
 }
 
 func (w *workspace) release(
