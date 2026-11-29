@@ -36,6 +36,8 @@ archives:
     name_template: "beacon_{{ .Os }}_{{ .Arch }}"
     files:
       - README.md
+      - LICENSE
+      - templates/**/*
 
 checksum:
   name_template: checksums.txt
