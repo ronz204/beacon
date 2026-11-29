@@ -84,21 +84,21 @@ A new promise enters as `proposed`; activating it is a change that needs a perso
 `beacon install` writes the following into the repository, for Claude Code:
 
 - **A block in `AGENTS.md` and `CLAUDE.md`** with the method: read the `brief`, ask for the `context` before editing, do not guess, write the test first, check before closing, and let the person deliver.
-- **Three hooks** in `.claude/settings.json`: `start` delivers the `brief` when a session opens, `edit` re-injects what applies before each edit, and `guard` blocks what bypasses the system.
+- **Three hooks and a permission policy** in `.claude/settings.json`: `start` delivers the `brief` when a session opens, `edit` re-injects what applies before each edit, and `guard` blocks what bypasses the system.
 - **A git pre-commit** (`beacon snares pre-commit`) that refuses a commit with a weakened promise and no yes, or with a red check.
 - **A catalog** of seven rules and seven skills (`.claude/rules/beacon-*`, `.claude/skills/beacon-*`), the same for any language.
 
 The guard (`beacon hook guard`) rejects `git commit --no-verify`, the same command wrapped in `bash -c`, and `-c core.hooksPath`; it asks before `beacon install --uninstall` or before editing `.claude/settings.json`.
 
-### Permissions template
+### Permission policy
 
-`beacon install` only allows its own commands (`Bash(beacon *)` and `PowerShell(beacon *)`). It does not decide what else the agent may run. `templates/claude/settings.json` is a starting point you can copy to `.claude/settings.json` before installing:
+`beacon install` also adds a permission policy to `.claude/settings.json`. It keeps the rules you already had and never repeats one:
 
-- **allow:** read-only git (`status`, `diff`, `log`, `show`).
+- **allow:** `beacon` itself and read-only git (`status`, `diff`, `log`, `show`).
 - **ask:** `git commit`, and any edit to `.beacon/`, which should go through the CLI.
 - **deny:** `git push`, `git pull`, `git reset --hard`, `git clean`, and reading `.env` files and `secrets/`, for both the Bash and PowerShell tools.
 
-`install` keeps these rules and adds its own; `install --uninstall` gives the file back byte for byte (both are covered by a test). Claude Code ignores `allow` entries of a workspace you have not trusted yet in non-interactive mode, but `deny` rules still apply. Adjust the list to your project: it is a template, not a policy.
+It is a starting point, not a policy: edit `.claude/settings.json` freely, or install with `--skip permissions` to write your own. `beacon install --uninstall` leaves these rules in place, so a deny rule you came to rely on never disappears silently. Claude Code ignores the `allow` entries of a workspace you have not trusted yet in non-interactive mode, but `deny` rules still apply.
 
 ### The catalog
 
@@ -114,7 +114,7 @@ The guard (`beacon hook guard`) rejects `git commit --no-verify`, the same comma
 | rules `record`, `pledge`, `frugal`, `locale`, `vendor`, `secure`, `errors` | Conventions for records, promises, change size, code language, dependencies, security and errors |
 
 ```sh
-beacon install --skip medusa   # without one piece
+beacon install --skip medusa   # without one piece (also: hooks, reinject, precommit, permissions)
 beacon install --uninstall     # removes only what nobody edited
 ```
 
@@ -196,7 +196,6 @@ source/kernel/     pure bases: errors, ids, actor
 source/system/     atomic writes and git execution
 testing/           binary tests, the benchmark harness and helpers
 scripts/           installers
-templates/         settings templates to copy into a project
 .claude/delta/     design knowledge base
 assets/brand/      logo and social preview
 ```
