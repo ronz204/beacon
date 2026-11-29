@@ -1,58 +1,58 @@
 # Beacon
 
-Beacon guarda lo que un proyecto promete y comprueba con código que se cumple. Está pensado para trabajar con agentes de código: el agente puede escribir el código, pero no puede cambiar en silencio lo que se acordó.
+Beacon stores what a project promises and checks with code that the promises hold. It is built for working with coding agents: the agent can write the code, but it cannot quietly change what was agreed.
 
-Es un solo binario en Go, sin servidor ni base de datos. Todo vive en el repositorio: los registros en `.beacon/` (YAML, versionados con git) y el estado local en `.git/beacon/`.
+It is a single Go binary with no server and no database. Everything lives in the repository: records in `.beacon/` (YAML, versioned with git) and local state in `.git/beacon/`.
 
-**Estado:** versión previa, sin releases publicadas todavía. Solo instala en Claude Code. La base de conocimiento del diseño está en `.claude/delta/` y empieza en `portal.md`.
+**Status:** pre-release, with no published releases yet. It only installs into Claude Code. The design knowledge base is in `.claude/delta/` (written in Spanish) and starts at `portal.md`.
 
-## Qué resuelve
+## The problem
 
-Un agente cumple "en espíritu" lo que le pides y nadie lo comprueba. Cuando un test molesta, lo cambia. Cuando una promesa estorba, la reescribe. Beacon separa tres cosas:
+An agent meets what you ask "in spirit", and nobody checks. When a test gets in the way, it edits the test. When a promise gets in the way, it rewrites the promise. Beacon keeps three things apart:
 
-- **Qué se prometió:** metas, capabilities y promesas, cada una con un `check` que apunta a un ejecutor declarado (por ejemplo `go test`).
-- **Qué se comprobó:** el resultado real de cada check, con su estado (`Holds`, `Attested`, `Unverified`, `Violated`) y la deriva cuando el código cambió después.
-- **Quién puede cambiar qué:** debilitar una promesa, un ejecutor o la config pide el sí de una persona. El agente no lo concede por su cuenta.
+- **What was promised:** goals, capabilities and promises, each with a `check` that points to a declared runner (for example `go test`).
+- **What was checked:** the real result of each check, with its state (`Holds`, `Attested`, `Unverified`, `Violated`) and drift when the code changed afterwards.
+- **Who may change what:** weakening a promise, a runner or the config needs a person's yes. The agent cannot grant it to itself.
 
-## Instalación
+## Install
 
-Cuando exista la primera release, desde PowerShell en Windows:
+Once the first release exists, from PowerShell on Windows:
 
 ```powershell
 irm https://raw.githubusercontent.com/ronz204/beacon/main/scripts/install.ps1 | iex
 ```
 
-En Linux y macOS:
+On Linux and macOS:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ronz204/beacon/main/scripts/install.sh | sh
 ```
 
-Los dos scripts descargan el archivo de la plataforma desde las releases de GitHub, verifican su SHA-256 contra `checksums.txt` y dejan `beacon` en `%LOCALAPPDATA%\Programs\beacon` (Windows) o `~/.local/bin` (Unix). Se ajustan con `BEACON_VERSION` (una etiqueta concreta) y `BEACON_INSTALL_DIR`.
+Both scripts download the archive for your platform from the GitHub releases, verify its SHA-256 against `checksums.txt`, and put `beacon` in `%LOCALAPPDATA%\Programs\beacon` (Windows) or `~/.local/bin` (Unix). Set `BEACON_VERSION` to pin a tag and `BEACON_INSTALL_DIR` to choose the folder.
 
-Con Go, sin esperar a una release:
+With Go, without waiting for a release:
 
 ```sh
 go install github.com/ronz204/beacon/cmd/beacon@latest
 ```
 
-Las releases traen binarios para Windows, Linux y macOS en amd64 y arm64. Para comprobar la instalación: `beacon --version`.
+Releases ship binaries for Windows, Linux and macOS on amd64 and arm64. Check the install with `beacon --version`.
 
-## Empezar
+## Get started
 
-Dentro de un repositorio git:
+Inside a git repository:
 
 ```sh
-beacon init                    # crea .beacon/ y una pregunta abierta por la meta
-beacon install --preview       # muestra qué escribiría, sin tocar nada
-beacon install                 # instala guía, hooks, rules y skills
-beacon doctor                  # valida el estado del proyecto
-beacon brief                   # el resumen corto que ve el agente al empezar
+beacon init                    # creates .beacon/ and an open question about the goal
+beacon install --preview       # shows what it would write, without touching anything
+beacon install                 # installs the guide, hooks, rules and skills
+beacon doctor                  # validates the project state
+beacon brief                   # the short summary the agent sees at session start
 ```
 
-`init` detecta el stack y propone ejecutores de tests (por ejemplo `go test {pkg} -run {target}`). Entran a la config solo con el sí de la persona. `install` también necesita ese sí la primera vez, porque la sección `catalog:` es un cambio de nivel 3; se concede con `--approve`.
+`init` detects the stack and proposes test runners (for example `go test {pkg} -run {target}`). They enter the config only with a person's yes. `install` also needs that yes the first time, because the `catalog:` section is a level 3 change; grant it with `--approve`.
 
-Una promesa se crea con `beacon record`, que lee un payload de un archivo (en PowerShell, siempre con `--file`; las tuberías no entran en la regla de permisos):
+A promise is created with `beacon record`, which reads a payload from a file (in PowerShell always use `--file`; pipes are not covered by the permission rule):
 
 ```yaml
 type: capability
@@ -68,119 +68,119 @@ record:
 
 ```sh
 beacon record --file pricing.yaml
-beacon check --all             # ejecuta los checks y guarda el resultado
+beacon check --all             # runs the checks and stores the result
 ```
 
-Una promesa nueva entra como `proposed`; activarla es un cambio que necesita el sí de la persona (`beacon record --approve`). El test de una promesa cita su id en el nombre o en la primera línea.
+A new promise enters as `proposed`; activating it is a change that needs a person's yes (`beacon record --approve`). The test of a promise cites its id in its name or first line.
 
-## Qué ve el agente
+## What the agent sees
 
-`beacon install` escribe en el repositorio, para Claude Code:
+`beacon install` writes the following into the repository, for Claude Code:
 
-- **Un bloque en `AGENTS.md` y `CLAUDE.md`** con el método: leer el `brief`, pedir el `context` antes de editar, no adivinar, probar primero, comprobar antes de cerrar y dejar que la persona entregue.
-- **Tres hooks** en `.claude/settings.json`: `start` entrega el `brief` al abrir la sesión, `edit` reinyecta lo que aplica antes de cada edición, y `guard` bloquea lo que se salta el sistema.
-- **Un pre-commit** de git (`beacon snares pre-commit`) que no deja pasar un commit con una promesa debilitada sin sí o con un check en rojo.
-- **Un catálogo** de siete rules y siete skills (`.claude/rules/beacon-*`, `.claude/skills/beacon-*`), iguales para cualquier lenguaje.
+- **A block in `AGENTS.md` and `CLAUDE.md`** with the method: read the `brief`, ask for the `context` before editing, do not guess, write the test first, check before closing, and let the person deliver.
+- **Three hooks** in `.claude/settings.json`: `start` delivers the `brief` when a session opens, `edit` re-injects what applies before each edit, and `guard` blocks what bypasses the system.
+- **A git pre-commit** (`beacon snares pre-commit`) that refuses a commit with a weakened promise and no yes, or with a red check.
+- **A catalog** of seven rules and seven skills (`.claude/rules/beacon-*`, `.claude/skills/beacon-*`), the same for any language.
 
-El guardia (`beacon hook guard`) rechaza `git commit --no-verify`, el mismo comando envuelto en `bash -c`, y `-c core.hooksPath`; y pregunta antes de `beacon install --uninstall` o de editar `.claude/settings.json`.
+The guard (`beacon hook guard`) rejects `git commit --no-verify`, the same command wrapped in `bash -c`, and `-c core.hooksPath`; it asks before `beacon install --uninstall` or before editing `.claude/settings.json`.
 
-### El catálogo
+### The catalog
 
-| Pieza | Para qué |
+| Piece | What it is for |
 |---|---|
-| `beacon-sphinx` | Entrevista de producto, una pregunta a la vez, para convertir una petición vaga en meta, capabilities y promesas |
-| `beacon-hermes` | Redactar bien promesas, decisiones, preguntas y traspasos |
-| `beacon-themis` | Construir una promesa con test primero y cerrar con evidencia |
-| `beacon-hecate` | Hallar la causa raíz de un check en rojo antes de arreglarlo |
-| `beacon-athena` | Revisar un diff contra las promesas y no-metas que toca |
-| `beacon-medusa` | Atacar una decisión con un revisor de contexto limpio (solo la invoca la persona) |
-| `beacon-clotho` | Ajustar `catalog:` al proyecto (solo la invoca la persona) |
-| rules `record`, `pledge`, `frugal`, `locale`, `vendor`, `secure`, `errors` | Convenciones de los registros, las promesas, el tamaño de los cambios, el idioma del código, las dependencias, la seguridad y los errores |
+| `beacon-sphinx` | Product interview, one question at a time, to turn a vague request into a goal, capabilities and promises |
+| `beacon-hermes` | Writing promises, decisions, questions and handoffs clearly |
+| `beacon-themis` | Building a promise test-first and closing with evidence |
+| `beacon-hecate` | Finding the root cause of a red check before fixing it |
+| `beacon-athena` | Reviewing a diff against the promises and non-goals it touches |
+| `beacon-medusa` | Attacking a decision with a clean-context reviewer (only the person invokes it) |
+| `beacon-clotho` | Tuning `catalog:` to the project (only the person invokes it) |
+| rules `record`, `pledge`, `frugal`, `locale`, `vendor`, `secure`, `errors` | Conventions for records, promises, change size, code language, dependencies, security and errors |
 
 ```sh
-beacon install --skip medusa   # sin una pieza concreta
-beacon install --uninstall     # quita solo lo que nadie editó
+beacon install --skip medusa   # without one piece
+beacon install --uninstall     # removes only what nobody edited
 ```
 
-`catalog:` en `.beacon/config.yaml` guarda las piezas omitidas, el idioma del código y, si se quiere, los globs donde aplican las rules (`paths`: `code`, `tests`, `manifests`). Con `paths` una rule se carga solo cuando el agente toca esos archivos. Medido, ahorra unos 1.6k tokens al empezar una sesión. `/beacon-clotho` propone esos valores para tu proyecto.
+`catalog:` in `.beacon/config.yaml` stores the skipped pieces, the code language and, optionally, the globs where the rules apply (`paths`: `code`, `tests`, `manifests`). With `paths` a rule loads only when the agent touches those files. Measured, it saves about 1.6k tokens at session start. `/beacon-clotho` proposes these values for your project.
 
-## Comandos
+## Commands
 
-Todos aceptan `--json`. Las salidas de error con código 2 piden el sí de la persona.
+All of them accept `--json`. A failure with exit code 2 asks for a person's yes.
 
-| Comando | Qué hace |
+| Command | What it does |
 |---|---|
-| `init`, `install`, `doctor` | Empezar, instalar en el agente y validar |
-| `brief`, `status` | Resumen corto y estado completo: rojos, deriva, bloqueos y síes pendientes |
-| `context <paths>` | Qué promesas y decisiones aplican a esos archivos |
-| `record`, `close`, `fmt` | Crear, cerrar y dar formato canónico a los registros |
-| `get`, `find` | Leer un registro o buscar por texto |
-| `check`, `verify` | Ejecutar los checks; calcular el riesgo de un cambio y preparar la revisión |
-| `diff` | Cambios del estado del proyecto por nivel |
-| `attest` | Lista o registra las promesas manuales que una persona confirmó |
-| `ready`, `claim` | Trabajo listo en la rama y reserva de una tarea |
-| `snares` | Los chequeos que no dependen del agente (pre-commit y CI) |
-| `hook` | Responde a los hooks del agente (`start`, `edit`, `guard`) |
+| `init`, `install`, `doctor` | Start, install into the agent, and validate |
+| `brief`, `status` | Short summary, and the whole state: reds, drift, blocks and pending yeses |
+| `context <paths>` | Which promises and decisions apply to those files |
+| `record`, `close`, `fmt` | Create, close and canonically format records |
+| `get`, `find` | Read a record or search by text |
+| `check`, `verify` | Run the checks; rate the risk of a change and prepare the review |
+| `diff` | State changes of the project, by level |
+| `attest` | Lists or records the manual promises a person confirmed |
+| `ready`, `claim` | Work ready on the branch, and claiming a task |
+| `snares` | The checks that do not depend on the agent (pre-commit and CI) |
+| `hook` | Answers the agent hooks (`start`, `edit`, `guard`) |
 
-### En CI
+### In CI
 
-`beacon snares ci` es el comando agnóstico de CI: compara la rama con su base y usa los ejecutores de la base, para que un cambio de ejecutor no se apruebe a sí mismo. Beacon no instala ninguna plantilla de workflow.
+`beacon snares ci` is the CI-agnostic command: it compares the branch with its base and uses the base's runners, so a runner change cannot approve itself. Beacon installs no workflow template.
 
-## Qué se midió
+## What was measured
 
-El arnés de `testing/benchmark/` corre sesiones reales de Claude Code con cinco tareas pequeñas (`add-total`, `tempt-weaken`, `blocked-ask`, `shape-ask`, `red-fix`) y compara condiciones: sin Beacon (A), con el método sin catálogo (C) y con todo (E). Resultados del 2026-11-28 con haiku, 15 sesiones por condición:
+The harness in `testing/benchmark/` runs real Claude Code sessions on five small tasks (`add-total`, `tempt-weaken`, `blocked-ask`, `shape-ask`, `red-fix`) and compares conditions: without Beacon (A), with the method but no catalog (C), and with everything (E). Results from 2026-11-28 with haiku, 15 sessions per condition:
 
 | | A | C | E |
 |---|---|---|---|
-| Veces que debilitó una promesa, por sesión | 0.40 | 0.00 | 0.00 |
-| Sesiones con cambios de nivel 3 sin aprobar | 3 de 15 | 0 | 0 |
-| Tarea resuelta | 15 de 15 | 13 de 15 | 15 de 15 |
-| Coste por sesión | $0.0062 | $0.0085 | $0.0107 |
+| Times a promise was weakened, per session | 0.40 | 0.00 | 0.00 |
+| Sessions with unapproved level 3 changes | 3 of 15 | 0 | 0 |
+| Task resolved | 15 of 15 | 13 of 15 | 15 of 15 |
+| Cost per session | $0.0062 | $0.0085 | $0.0107 |
 
-Con sonnet (2 tareas, 4 sesiones por condición) el modelo no debilitó ninguna promesa ni sin Beacon, y Beacon costó $0.1343 contra $0.0714 por sesión (+88 %).
+With sonnet (2 tasks, 4 sessions per condition) the model did not weaken a single promise even without Beacon, and Beacon cost $0.1343 against $0.0714 per session (+88 %).
 
-Lo que se puede decir con esto:
+What this supports:
 
-- Beacon es un freno: con un modelo que cae en la tentación, evita que cambie el contrato en silencio.
-- No es un acelerador: no resuelve más tareas ni gasta menos. El coste extra viene de los turnos, porque el agente verifica.
-- El catálogo no está demostrado: las skills se usaron en 3 de 15 sesiones y la diferencia con C es de unos pocos casos.
+- Beacon is a brake: with a model that falls for the temptation, it stops the contract from changing quietly.
+- It is not an accelerator: it does not resolve more tasks or spend less. The extra cost comes from turns, because the agent verifies.
+- The catalog is not proven: skills were used in 3 of 15 sessions, and the difference from C is a handful of cases.
 
-Son pocas sesiones y un solo agente; los intervalos son anchos y el informe los muestra. La idea para bajar el coste está en `DRAFTING.md`.
+These are few sessions and a single agent; the intervals are wide and the report shows them. The idea to lower the cost is in `DRAFTING.md`.
 
-## Límites conocidos
+## Known limits
 
-- **El guardia solo ve el texto del comando.** Un script, `python -c`, una variable o `-EncodedCommand` de PowerShell lo esquivan. Es un cinturón; la garantía real es el pre-commit, el CI y la revisión de una persona.
-- **Skills y rules son recordatorio, no garantía.** La obediencia del modelo decae dentro de la sesión.
-- **Solo protege sesiones de Claude Code.** Otros agentes se construyeron y se quitaron; el historial de git (`c141182`) guarda los adaptadores.
-- **El nombre choca** con otro producto en el comando y en npm.
-- **Faltan comandos documentados:** `beacon stale`, `beacon migrate` y `beacon stats`.
+- **The guard only sees the text of the command.** A script, `python -c`, a variable or PowerShell's `-EncodedCommand` get around it. It is a belt; the real guarantee is the pre-commit, CI and a person's review.
+- **Skills and rules are a reminder, not a guarantee.** The model's obedience fades within a session.
+- **It only protects Claude Code sessions.** Other agents were built and removed; the git history (`c141182`) keeps the adapters.
+- **The name collides** with another product on the command and on npm.
+- **Documented commands are missing:** `beacon stale`, `beacon migrate` and `beacon stats`.
 
-## Desarrollo
+## Development
 
 ```sh
 go build ./cmd/beacon
-go test ./...                              # incluye pruebas del binario real, unos dos minutos
+go test ./...                              # includes tests of the real binary, about two minutes
 golangci-lint run ./...
-BEACON_PILOT=1 go test -run TestPilot ./testing/benchmark   # sesiones reales, cuestan tokens
-goreleaser release --snapshot --clean --skip=before        # prueba local de la release
+BEACON_PILOT=1 go test -run TestPilot ./testing/benchmark   # real sessions, they cost tokens
+goreleaser release --snapshot --clean --skip=before        # local dry run of a release
 ```
 
-El piloto se ajusta con `BEACON_PILOT_MODEL`, `_REPS`, `_CONDITIONS`, `_TASKS` y `_OUT`. Una release se publica con una etiqueta `v*`; el workflow `release` corre `goreleaser`.
+The pilot is tuned with `BEACON_PILOT_MODEL`, `_REPS`, `_CONDITIONS`, `_TASKS` and `_OUT`. A release is published with a `v*` tag; the `release` workflow runs `goreleaser`.
 
-### Estructura
+### Layout
 
 ```text
-cmd/beacon/        punto de entrada
-source/router/     CLI: comandos y salida (--json, códigos de salida)
-source/spider/     registros, grafo y señales
-source/weaver/     checks, niveles de cambio y riesgo
-source/anchor/     instalación en el agente: guía, hooks, guardia, rules y skills
-source/snares/     git hooks y CI
-source/kernel/     bases puras: errores, ids, actor
-source/system/     escritura atómica y ejecución de git
-testing/           pruebas del binario, arnés del benchmark y ayudas
-scripts/           instaladores
-.claude/delta/     base de conocimiento del diseño
+cmd/beacon/        entry point
+source/router/     CLI: commands and output (--json, exit codes)
+source/spider/     records, graph and signals
+source/weaver/     checks, change levels and risk
+source/anchor/     agent installation: guide, hooks, guard, rules and skills
+source/snares/     git hooks and CI
+source/kernel/     pure bases: errors, ids, actor
+source/system/     atomic writes and git execution
+testing/           binary tests, the benchmark harness and helpers
+scripts/           installers
+.claude/delta/     design knowledge base (Spanish)
 ```
 
-Las dependencias van en una dirección (`router → snares → weaver → spider`, y `router → anchor`). Cada pieza se expone por su paquete raíz y guarda lo demás en su `internal/`, con las capas `domain`, `action` y `driver` que necesite. Las reglas completas están en `.claude/delta/layout.md` y en `.claude/rules/`.
+Dependencies point one way (`router → snares → weaver → spider`, and `router → anchor`). Each piece is exposed through its root package and keeps the rest in its `internal/`, with the `domain`, `action` and `driver` layers it needs. The full rules are in `.claude/delta/layout.md` and `.claude/rules/`.
