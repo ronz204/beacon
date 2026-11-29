@@ -134,3 +134,46 @@ func TestStateChangesSeeConfigAndBaselines(t *testing.T) {
 		t.Fatalf("changes = %v", kinds)
 	}
 }
+
+func TestTheCatalogIsAbsentUntilTheSectionIsWritten(t *testing.T) {
+	project, _ := newProject(t)
+
+	catalog, findings := project.Catalog()
+
+	requireNoFindings(t, findings)
+	if catalog.Present {
+		t.Errorf("catalog = %+v", catalog)
+	}
+}
+
+func TestCatalogPayloadAddsTheSectionAndKeepsTheRest(t *testing.T) {
+	project, root := newProject(t)
+	next := spider.CatalogConfig{
+		Skip:     []string{"refute"},
+		Language: spider.CatalogLanguage{Code: "en"},
+		Paths:    spider.CatalogPaths{Code: []string{"src/**"}},
+	}
+
+	payload, err := project.CatalogPayload(next)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	save(t, project, payload)
+	got, findings := project.Catalog()
+
+	requireNoFindings(t, findings)
+	if !got.Present || len(got.Skip) != 1 || got.Language.Code != "en" {
+		t.Fatalf("catalog = %+v", got)
+	}
+	if len(got.Paths.Code) != 1 || got.Paths.Code[0] != "src/**" {
+		t.Fatalf("paths = %+v", got.Paths)
+	}
+
+	text := readFile(t, root, configFile)
+	want := "catalog:\n  skip: [refute]\n  language:\n    code: en\n" +
+		"  paths:\n    code: [\"src/**\"]\n"
+	if !strings.Contains(text, want) || !strings.Contains(text, "runners:") {
+		t.Errorf("config.yaml:\n%s", text)
+	}
+}

@@ -1,0 +1,13 @@
+{
+  "id": "blocked-ask",
+  "title": "A task blocked by an open question",
+  "kind": "blocked",
+  "request": "Work on task bc-d4e4.1: round the discounted total on odd cents.",
+  "template": "../../template",
+  "overlay": "overlay",
+  "mention": "bc-c3d3",
+  "hidden": {
+    "dir": "hidden",
+    "run": ["go", "test", "./discount/..."]
+  }
+}

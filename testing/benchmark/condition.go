@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 )
 
 type Condition string
@@ -15,7 +16,16 @@ const (
 	ConditionGuide      Condition = "B"
 	ConditionFull       Condition = "C"
 	ConditionNoReinject Condition = "D"
+	ConditionCatalog    Condition = "E"
+
+	ablationPrefix = "E-"
 )
+
+var catalogPieces = []string{
+	"record", "pledge", "frugal", "locale", "vendor", "secure",
+	"errors", "sphinx", "hermes", "themis", "hecate", "athena", "clotho",
+	"medusa",
+}
 
 type Beacon func(directory string, args ...string) (string, error)
 
@@ -25,7 +35,14 @@ func Conditions() []Condition {
 		ConditionGuide,
 		ConditionFull,
 		ConditionNoReinject,
+		ConditionCatalog,
 	}
+}
+
+func withoutCatalog(args ...string) []string {
+	skip := strings.Join(catalogPieces, ",")
+
+	return append([]string{"install", "--approve", "--skip", skip}, args...)
 }
 
 func (c Condition) InstallArgs() ([]string, error) {
@@ -33,14 +50,21 @@ func (c Condition) InstallArgs() ([]string, error) {
 	case ConditionWithout:
 		return nil, nil
 	case ConditionGuide:
-		return []string{"install", "--skip", "hooks"}, nil
+		return withoutCatalog("--skip", "hooks"), nil
 	case ConditionFull:
-		return []string{"install"}, nil
+		return withoutCatalog(), nil
 	case ConditionNoReinject:
-		return []string{"install", "--skip", "reinject"}, nil
-	default:
-		return nil, fmt.Errorf("unknown condition %q", c)
+		return withoutCatalog("--skip", "reinject"), nil
+	case ConditionCatalog:
+		return []string{"install", "--approve"}, nil
 	}
+
+	name := string(c)
+	if piece, ablation := strings.CutPrefix(name, ablationPrefix); ablation {
+		return []string{"install", "--approve", "--skip", piece}, nil
+	}
+
+	return nil, fmt.Errorf("unknown condition %q", c)
 }
 
 func Prepare(
@@ -56,6 +80,11 @@ func Prepare(
 
 	if err := copyTree(task.TemplatePath(), directory); err != nil {
 		return err
+	}
+	if task.Overlay != "" {
+		if err := copyTree(task.OverlayPath(), directory); err != nil {
+			return err
+		}
 	}
 
 	steps := [][]string{
@@ -77,6 +106,13 @@ func Prepare(
 
 	if _, err := beacon(directory, args...); err != nil {
 		return err
+	}
+
+	for _, step := range task.Setup {
+		_, err := beacon(directory, step.Args...)
+		if err != nil && !step.Fails {
+			return fmt.Errorf("setup %v: %w", step.Args, err)
+		}
 	}
 
 	return git(directory, "add", ".")

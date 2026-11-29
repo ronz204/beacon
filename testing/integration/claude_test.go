@@ -63,7 +63,7 @@ func TestInstallKeepsWhatClaudeSettingsAlreadyHad(t *testing.T) {
 		t.Errorf("allow = %q", allow)
 	}
 	starts := len(parsed.Hooks["SessionStart"])
-	if starts != 2 || len(parsed.Hooks["PreToolUse"]) != 1 {
+	if starts != 2 || len(parsed.Hooks["PreToolUse"]) != 2 {
 		t.Errorf("hooks = %+v", parsed.Hooks)
 	}
 }
@@ -105,10 +105,12 @@ func TestInstallSkipsWhatTheFlagsLeaveOut(t *testing.T) {
 	cases := []struct {
 		args  []string
 		start int
-		edit  int
+		tools int
 	}{
-		{nil, 2, 1},
-		{[]string{"--skip", "reinject"}, 1, 0},
+		{nil, 2, 2},
+		{[]string{"--skip", "reinject"}, 1, 1},
+		{[]string{"--skip", "precommit"}, 2, 1},
+		{[]string{"--skip", "reinject", "--skip", "precommit"}, 1, 0},
 		{[]string{"--skip", "hooks"}, 0, 0},
 	}
 
@@ -118,7 +120,7 @@ func TestInstallSkipsWhatTheFlagsLeaveOut(t *testing.T) {
 
 		parsed := readSettings(t, root)
 		if len(parsed.Hooks["SessionStart"]) != c.start ||
-			len(parsed.Hooks["PreToolUse"]) != c.edit {
+			len(parsed.Hooks["PreToolUse"]) != c.tools {
 			t.Errorf("args %v: hooks = %+v", c.args, parsed.Hooks)
 		}
 		if len(parsed.Permissions.Allow) != 2 {
@@ -127,7 +129,7 @@ func TestInstallSkipsWhatTheFlagsLeaveOut(t *testing.T) {
 	}
 }
 
-func TestInstallReportsTheMomentClaudeCodeCannotCover(t *testing.T) {
+func TestInstallReportsNoMissingMomentForClaudeCode(t *testing.T) {
 	root := newBareRepository(t)
 
 	result := utilities.Beacon(t, root, "install", "--json", "--preview")
@@ -143,7 +145,7 @@ func TestInstallReportsTheMomentClaudeCodeCannotCover(t *testing.T) {
 	if len(data.Agents) != 1 || data.Agents[0].Name != "claude-code" {
 		t.Fatalf("agents = %+v", data.Agents)
 	}
-	if strings.Join(data.Agents[0].Missing, ",") != "stop" {
+	if len(data.Agents[0].Missing) != 0 {
 		t.Errorf("missing = %v", data.Agents[0].Missing)
 	}
 }

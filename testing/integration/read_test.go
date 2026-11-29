@@ -151,7 +151,7 @@ func TestContextSurvivesAnAttestedCommitThatNoLongerExists(t *testing.T) {
 	root := utilities.NewRepository(t)
 	path := filepath.Join(root, filepath.FromSlash(capabilityPath))
 	text := utilities.ReadFile(t, path)
-	attested := regexp.MustCompile(`commit: [0-9a-f]{7}`)
+	attested := regexp.MustCompile(`commit: "?[0-9a-f]{7}"?`)
 	utilities.WriteFile(
 		t,
 		root,

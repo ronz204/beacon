@@ -169,3 +169,100 @@ func TestLoadConfigReportsMissingFile(t *testing.T) {
 		t.Fatalf("failures = %v", failures)
 	}
 }
+
+const catalogConfig = `schema: 1
+catalog:
+  skip: [refute]
+  language:
+    code: en
+    ui: es
+  paths:
+    code: ["src/**"]
+    tests: ["tests/**"]
+    manifests: [package.json]
+`
+
+func TestLoadConfigReadsTheCatalogSection(t *testing.T) {
+	config, failures := storeWithConfig(t, catalogConfig).LoadConfig()
+
+	if failures != nil {
+		t.Fatalf("failures = %v", failures)
+	}
+
+	catalog := config.Catalog
+	if !catalog.Present || catalog.Skip[0] != "refute" {
+		t.Fatalf("catalog = %+v", catalog)
+	}
+	if catalog.Language.UI != "es" || catalog.Language.Code != "en" {
+		t.Fatalf("catalog = %+v", catalog)
+	}
+	if catalog.Paths.Code[0] != "src/**" ||
+		catalog.Paths.Manifests[0] != "package.json" {
+		t.Fatalf("paths = %+v", catalog.Paths)
+	}
+}
+
+func TestLoadConfigWithoutTheCatalogIsNotPresent(t *testing.T) {
+	config, failures := storeWithConfig(t, "schema: 1\n").LoadConfig()
+
+	if failures != nil || config.Catalog.Present {
+		t.Fatalf("packs = %+v, failures = %v", config.Catalog, failures)
+	}
+}
+
+func TestLoadConfigRejectsAnInvalidCatalog(t *testing.T) {
+	cases := []struct {
+		name string
+		text string
+		code record.RecordCode
+	}{
+		{"piece name", "schema: 1\ncatalog: {skip: [refute1]}\n", packsInvalid},
+		{
+			"language",
+			"schema: 1\ncatalog: {language: {code: EN}}\n",
+			packsInvalid,
+		},
+		{
+			"glob",
+			"schema: 1\ncatalog: {paths: {code: [\"!src\"]}}\n",
+			packsInvalid,
+		},
+		{"not a mapping", "schema: 1\ncatalog: 3\n", packsField},
+		{"list not a list", "schema: 1\ncatalog: {skip: refute}\n", packsField},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, failures := storeWithConfig(t, c.text).LoadConfig()
+
+			if len(failures) != 1 || !is(c.code)(failures[0]) {
+				t.Fatalf("failures = %v", failures)
+			}
+		})
+	}
+}
+
+const (
+	packsInvalid = record.RecordCatalogInvalid
+	packsField   = record.RecordFieldType
+)
+
+func TestFormatConfigPutsTheCatalogSectionInOrder(t *testing.T) {
+	input := "catalog:\n  paths: {tests: [\"t/**\"], code: [\"c/**\"]}\n" +
+		"  skip: [refute]\nschema: 1\nrunners: {}\n"
+	want := "schema: 1\nrunners: {}\ncatalog:\n  skip: [refute]\n" +
+		"  paths:\n    code: [\"c/**\"]\n    tests: [\"t/**\"]\n"
+
+	got, err := record.FormatConfig("config.yaml", []byte(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+
+	again, err := record.FormatConfig("config.yaml", got)
+	if err != nil || string(again) != want {
+		t.Fatalf("not idempotent:\n%s", again)
+	}
+}

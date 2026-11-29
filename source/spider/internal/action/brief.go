@@ -62,7 +62,8 @@ func Brief(
 	)
 
 	result := fitBrief(goalLines(snapshot.Goals), ranked, limit)
-	result.Signals = analysis.Signals
+	result.Signals = slices.Concat(analysis.Signals, shapeSignals(snapshot))
+	slices.SortFunc(result.Signals, thread.CompareSignals)
 
 	return result, failures
 }

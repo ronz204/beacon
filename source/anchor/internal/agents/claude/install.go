@@ -16,11 +16,15 @@ const (
 	startMatcher    = "startup|resume"
 	reinjectMatcher = "clear|compact"
 	editMatcher     = "Edit|Write"
+	guardMatcher    = "Bash|PowerShell|Edit|Write"
+	guardTimeout    = 5
 	startTimeout    = 30
 	editTimeout     = 10
 )
 
-var shellTools = []string{"Bash", "PowerShell"}
+var (
+	shellTools = []string{"Bash", "PowerShell"}
+)
 
 func (Agent) Moments() []agents.Moment {
 	return []agents.Moment{
@@ -57,9 +61,20 @@ func (Agent) Contribute(
 	}
 
 	files, err := hookFiles(options)
-	contribution.Entries = append(contribution.Entries, files...)
+	if err != nil {
+		return agents.Contribution{}, err
+	}
 
-	return contribution, err
+	pieces, err := agents.Contribute(options, place)
+	if err != nil {
+		return agents.Contribution{}, err
+	}
+
+	contribution.Entries = append(contribution.Entries, files...)
+	contribution.Files = pieces.Files
+	contribution.Retired = pieces.Retired
+
+	return contribution, nil
 }
 
 func permissionEntries() ([]blocks.Entry, error) {
@@ -98,6 +113,21 @@ func hookFiles(options agents.Options) ([]agents.EntryFile, error) {
 		Part:    agents.PartHooks,
 		Entries: []blocks.Entry{start},
 	}}
+
+	if options.Precommit {
+		guard, err := hookEntry(
+			"PreToolUse", guardMatcher, agents.EventGuard, guardTimeout,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		files = append(files, agents.EntryFile{
+			Path:    settingsPath,
+			Part:    agents.PartGuard,
+			Entries: []blocks.Entry{guard},
+		})
+	}
 	if !options.Reinject {
 		return files, nil
 	}

@@ -12,6 +12,8 @@ const (
 	SignalTension    SignalKind = "tension"
 	SignalDrift      SignalKind = "drift"
 	SignalStale      SignalKind = "stale"
+	SignalNoGoal     SignalKind = "no_goal"
+	SignalUnshaped   SignalKind = "unshaped"
 )
 
 type Signal struct {

@@ -1,7 +1,9 @@
 package spider
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"maps"
 	"os"
 	"slices"
@@ -54,6 +56,12 @@ func runnersOf(config record.Config) []RunnerConfig {
 	return runners
 }
 
+func (p Project) HasConfig() bool {
+	_, err := os.Stat(p.store.ConfigFile())
+
+	return err == nil
+}
+
 func (p Project) Config() (StoredRecord, error) {
 	file := p.store.ConfigFile()
 
@@ -71,4 +79,42 @@ func (p Project) Config() (StoredRecord, error) {
 		Type: document.Kind, Data: document.JSON,
 		File: p.relative(file),
 	}, nil
+}
+
+func (p Project) Catalog() (CatalogConfig, []Finding) {
+	if !p.HasConfig() {
+		return CatalogConfig{}, nil
+	}
+
+	config, failures := p.store.LoadConfig()
+	catalog := config.Catalog
+
+	return CatalogConfig{
+		Present:  catalog.Present,
+		Skip:     catalog.Skip,
+		Language: CatalogLanguage(catalog.Language),
+		Paths:    CatalogPaths(catalog.Paths),
+	}, p.findings(failures)
+}
+
+func (p Project) CatalogPayload(next CatalogConfig) ([]byte, error) {
+	stored, err := p.Config()
+	if err != nil {
+		return nil, err
+	}
+
+	values := map[string]any{}
+	decoder := json.NewDecoder(bytes.NewReader(stored.Data))
+	decoder.UseNumber()
+
+	if err := decoder.Decode(&values); err != nil {
+		return nil, err
+	}
+
+	values["catalog"] = next
+
+	return json.Marshal(map[string]any{
+		"type":   record.ConfigKind,
+		"record": values,
+	})
 }

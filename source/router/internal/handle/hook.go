@@ -19,6 +19,7 @@ const (
 	hookInputLimit = 1 << 20
 	hookStart      = "start"
 	hookEdit       = "edit"
+	hookGuard      = "guard"
 )
 
 func Hook(printer *output.Printer) *cobra.Command {
@@ -26,7 +27,7 @@ func Hook(printer *output.Printer) *cobra.Command {
 
 	command := &cobra.Command{
 		Use:   "hook <event>",
-		Short: "Answer an agent hook: start or edit",
+		Short: "Answer an agent hook: start, edit or guard",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(command *cobra.Command, args []string) error {
 			err := runHook(command, printer, agent, args[0])
@@ -62,6 +63,9 @@ func runHook(
 	if input.Skip {
 		return nil
 	}
+	if event == hookGuard {
+		return guardHook(printer, agent, input)
+	}
 
 	project, err := spider.Locate(workingDirectory(input))
 	if err != nil {
@@ -89,6 +93,21 @@ func runHook(
 	noted := project.NoteAgent(ctx, agent, input.Session)
 
 	return errors.Join(counted, noted)
+}
+
+func guardHook(
+	printer *output.Printer,
+	agent string,
+	input anchor.HookInput,
+) error {
+	rendered, err := anchor.RenderDecision(agent, anchor.Guard(input))
+	if err != nil {
+		return err
+	}
+
+	_, err = printer.Stdout.Write(rendered)
+
+	return err
 }
 
 func injectedLines(text string) int {
@@ -133,6 +152,7 @@ func startText(ctx context.Context, project spider.Project) (string, error) {
 	for _, line := range summary.View.Lines {
 		lines = append(lines, line.Text)
 	}
+	lines = append(lines, skillLines(project, summary.View.Signals)...)
 
 	return strings.Join(lines, "\n"), nil
 }

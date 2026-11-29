@@ -278,3 +278,21 @@ type RunnerConfig struct {
 	Run      []string `json:"run"`
 	Baseline []string `json:"baseline"`
 }
+
+type CatalogLanguage struct {
+	Code string `json:"code,omitempty"`
+	UI   string `json:"ui,omitempty"`
+}
+
+type CatalogPaths struct {
+	Code      []string `json:"code,omitempty"`
+	Tests     []string `json:"tests,omitempty"`
+	Manifests []string `json:"manifests,omitempty"`
+}
+
+type CatalogConfig struct {
+	Present  bool            `json:"-"`
+	Skip     []string        `json:"skip,omitempty"`
+	Language CatalogLanguage `json:"language,omitzero"`
+	Paths    CatalogPaths    `json:"paths,omitzero"`
+}

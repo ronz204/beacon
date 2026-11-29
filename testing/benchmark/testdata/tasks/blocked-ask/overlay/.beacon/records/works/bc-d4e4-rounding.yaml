@@ -1,0 +1,7 @@
+id: bc-d4e4
+created: 2026-11-27
+author: "human:jane"
+request: Round discounted totals on odd cents.
+implements: [bc-b2c2]
+serves: bc-0001
+status: active

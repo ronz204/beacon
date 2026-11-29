@@ -18,8 +18,11 @@ func SignalLines(signals []spider.Signal) []string {
 }
 
 func signalLine(signal spider.Signal) string {
-	parts := []string{signal.Kind, signal.Record}
+	parts := []string{signal.Kind}
 
+	if signal.Record != "" {
+		parts = append(parts, signal.Record)
+	}
 	if signal.Relation != "" {
 		parts = append(parts, signal.Relation, signal.Related)
 	}

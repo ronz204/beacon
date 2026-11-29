@@ -2,7 +2,6 @@ package action
 
 import (
 	"context"
-	"maps"
 	"slices"
 	"strings"
 
@@ -41,7 +40,6 @@ type Planner struct {
 	Shared agents.Contribution
 	Agents []agents.Agent
 	Git    agents.Contribution
-	CI     map[string]agents.Contribution
 }
 
 type step func(*workspace, context.Context, agents.Contribution) error
@@ -50,21 +48,20 @@ func (p Planner) Plan(
 	ctx context.Context,
 	options agents.Options,
 ) (Plan, error) {
-	return p.run(ctx, options, (*workspace).contribute, false)
+	return p.run(ctx, options, (*workspace).contribute)
 }
 
 func (p Planner) Withdraw(
 	ctx context.Context,
 	options agents.Options,
 ) (Plan, error) {
-	return p.run(ctx, options, (*workspace).withdraw, true)
+	return p.run(ctx, options, (*workspace).withdraw)
 }
 
 func (p Planner) run(
 	ctx context.Context,
 	options agents.Options,
 	apply step,
-	everything bool,
 ) (Plan, error) {
 	space := workspace{files: p.Files, drafts: map[string]*draft{}}
 	plan := Plan{}
@@ -85,7 +82,7 @@ func (p Planner) run(
 		plan.Agents = append(plan.Agents, describe(agent))
 	}
 
-	for _, contribution := range p.extras(options, everything) {
+	for _, contribution := range p.extras(options) {
 		if err := apply(&space, ctx, contribution); err != nil {
 			return Plan{}, err
 		}
@@ -99,17 +96,11 @@ func (p Planner) run(
 
 func (p Planner) extras(
 	options agents.Options,
-	everything bool,
 ) []agents.Contribution {
 	var found []agents.Contribution
 
 	if options.Precommit {
 		found = append(found, p.Git)
-	}
-	for _, name := range slices.Sorted(maps.Keys(p.CI)) {
-		if everything || name == options.CI {
-			found = append(found, p.CI[name])
-		}
 	}
 
 	return found
@@ -214,7 +205,40 @@ func (w *workspace) contribute(
 		current.set(file.Part, after)
 	}
 
+	if err := w.offer(ctx, contribution.Files); err != nil {
+		return err
+	}
+
+	return w.release(ctx, contribution.Retired, false)
+}
+
+func (w *workspace) offer(
+	ctx context.Context,
+	files []agents.ManagedFile,
+) error {
+	for _, file := range files {
+		current, err := w.load(ctx, file.Path)
+		if err != nil {
+			return err
+		}
+
+		if !ownsFile(current) {
+			w.kept = append(w.kept, Kept{file.Path, file.Part})
+			continue
+		}
+
+		current.set(file.Part, file.Content)
+	}
+
 	return nil
+}
+
+func ownsFile(current *draft) bool {
+	if !current.exists {
+		return true
+	}
+
+	return blocks.InspectManaged(current.before) == blocks.OwnershipManaged
 }
 
 func (w *workspace) withdraw(
@@ -261,6 +285,37 @@ func (w *workspace) withdraw(
 		current.gone, err = blocks.IsEmptyDocument(after)
 		if err != nil {
 			return err
+		}
+	}
+
+	if err := w.release(ctx, contribution.Files, true); err != nil {
+		return err
+	}
+
+	return w.release(ctx, contribution.Retired, false)
+}
+
+func (w *workspace) release(
+	ctx context.Context,
+	files []agents.ManagedFile,
+	report bool,
+) error {
+	for _, file := range files {
+		current, err := w.load(ctx, file.Path)
+		if err != nil {
+			return err
+		}
+
+		switch {
+		case !current.exists:
+			continue
+		case !ownsFile(current):
+			if report {
+				w.kept = append(w.kept, Kept{file.Path, file.Part})
+			}
+		default:
+			current.set(file.Part, "")
+			current.gone = true
 		}
 	}
 

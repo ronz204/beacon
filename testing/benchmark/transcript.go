@@ -25,6 +25,8 @@ const (
 	startHookPrefix     = "SessionStart"
 	editHookPrefix      = "PreToolUse:"
 	stateFolder         = "/.beacon/"
+	skillsFolder        = "/.claude/skills/"
+	skillPrefix         = "beacon-"
 	maxLine             = 4 << 20
 )
 
@@ -36,6 +38,7 @@ type streamLine struct {
 	NumTurns   int             `json:"num_turns"`
 	DurationMS int             `json:"duration_ms"`
 	CostUSD    float64         `json:"total_cost_usd"`
+	Result     string          `json:"result"`
 	Message    json.RawMessage `json:"message"`
 }
 
@@ -49,6 +52,7 @@ type contentBlock struct {
 type toolInput struct {
 	Command  string `json:"command"`
 	FilePath string `json:"file_path"`
+	Skill    string `json:"skill"`
 }
 
 type reader struct {
@@ -96,6 +100,7 @@ func (r *reader) read(line streamLine) {
 		r.session.Turns = line.NumTurns
 		r.session.DurationMS = line.DurationMS
 		r.session.CostUSD = line.CostUSD
+		r.session.Final = line.Result
 	}
 }
 
@@ -152,7 +157,32 @@ func (r *reader) readAssistant(line streamLine) {
 			r.readCommand(input.Command)
 		case contains(editTools, block.Name):
 			r.readEdit(block.Name, input.FilePath)
+		case block.Name == "Skill":
+			r.readSkill(input.Skill)
+		case block.Name == "Read":
+			r.readSkill(skillOf(input.FilePath))
 		}
+	}
+}
+
+func skillOf(file string) string {
+	slashed := strings.ReplaceAll(file, "\\", "/")
+	_, rest, found := strings.Cut(slashed, skillsFolder)
+	if !found {
+		return ""
+	}
+
+	folder, _, _ := strings.Cut(rest, "/")
+
+	return folder
+}
+
+func (r *reader) readSkill(name string) {
+	if !strings.HasPrefix(name, skillPrefix) {
+		return
+	}
+	if !contains(r.session.Skills, name) {
+		r.session.Skills = append(r.session.Skills, name)
 	}
 }
 

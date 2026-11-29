@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -114,4 +115,68 @@ func TestBackupsOlderThanThirtyDaysArePruned(t *testing.T) {
 	if len(names) != 2 || names[0] != fresh || names[1] != "notes" {
 		t.Errorf("backups = %v", names)
 	}
+}
+
+func TestRemovingASkillFileDropsItsEmptyFolder(t *testing.T) {
+	ctx := context.Background()
+	repo, root := newRepo(t)
+	file := ".claude/skills/beacon-sample/SKILL.md"
+
+	if err := repo.Write(ctx, file, "x"); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.Remove(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+
+	folder := filepath.Join(root, ".claude/skills/beacon-sample")
+	if _, err := os.Stat(folder); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the folder is still there: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, ".claude/skills")); err != nil {
+		t.Errorf("the skills folder must stay: %v", err)
+	}
+}
+
+func TestRemovingARuleFileKeepsItsFolder(t *testing.T) {
+	ctx := context.Background()
+	repo, root := newRepo(t)
+
+	if err := repo.Write(ctx, ".claude/rules/beacon-a.md", "x"); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.Remove(ctx, ".claude/rules/beacon-a.md"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := os.Stat(filepath.Join(root, ".claude/rules")); err != nil {
+		t.Errorf("the rules folder must stay: %v", err)
+	}
+}
+
+func TestTheHookIsWrittenExecutableAndBackedUpAsAHook(t *testing.T) {
+	ctx := context.Background()
+	repo, directory := newRepo(t)
+
+	sibling := repo.HookPath()
+	if sibling != ".git/hooks/pre-commit" {
+		t.Fatalf("hook = %q", sibling)
+	}
+
+	if err := repo.Write(ctx, sibling, "#!/bin/sh\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.Backup(ctx, "stamp", sibling, "old"); err != nil {
+		t.Fatal(err)
+	}
+
+	written := filepath.Join(directory, ".git", "hooks", "pre-commit")
+	info, err := os.Stat(written)
+	if err != nil || info.Mode()&0o100 == 0 && !isWindows() {
+		t.Errorf("hook mode = %v, err %v", info, err)
+	}
+}
+
+func isWindows() bool {
+	return runtime.GOOS == "windows"
 }

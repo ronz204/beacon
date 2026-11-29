@@ -9,7 +9,7 @@ beacon/
 ├─ .claude/
 │  ├─ delta/                    # base de conocimiento
 │  └─ rules/                    # convenciones del proyecto
-├─ .github/workflows/           # CI
+├─ .github/workflows/           # CI de este repo
 ├─ cmd/beacon/main.go           # punto de entrada del binario
 ├─ testing/
 │  ├─ integration/              # pruebas del binario real, un archivo por comando
@@ -54,21 +54,32 @@ beacon/
 │  │  ├─ views.go
 │  │  └─ internal/
 │  │     ├─ domain/blocks/      # bloques gestionados y entradas JSON
-│  │     ├─ action/             # plan, apply, hook
-│  │     ├─ agents/             # contrato Agent y claude (Fase 3)
-│  │     ├─ assets/             # guía del método
-│  │     └─ driver/             # files (con copias) y double
+│  │     ├─ action/             # plan, apply, hook y el guardia
+│  │     ├─ agents/             # contrato Agent, claude y el hook de git
+│  │     ├─ assets/             # guía del método y common/ (rules y skills)
+│  │     └─ driver/             # catalog, files (con copias) y double
 │  └─ snares/                   # git hooks y CI
 │     ├─ snares.go
 │     └─ internal/
-│        ├─ action/
-│        └─ assets/
+│        └─ action/
 ├─ go.mod
 ├─ AGENTS.md
 └─ README.md
 ```
 
 Las carpetas se crean cuando su fase las necesita (`.claude/delta/status.md`).
+
+## Catálogo de rules y skills
+
+`beacon install` deja en el repo, además de la guía y los hooks, siete rules y siete skills propias (`.claude/rules/beacon-*`, `.claude/skills/beacon-*`). Salen de una sola carpeta, `source/anchor/internal/assets/common`, y no dependen del lenguaje ni del stack:
+
+```text
+beacon install --preview       # qué haría, sin escribir
+beacon install --skip medusa   # sin una pieza concreta
+beacon install --uninstall     # quita solo lo que nadie editó
+```
+
+La sección `catalog:` de `.beacon/config.yaml` (necesita el sí de la persona) guarda las piezas omitidas, el idioma y, si se quiere, los globs donde aplican las rules (`paths`). El diseño y sus límites están en `.claude/delta/catalog.md`.
 
 ## Ejecutores de ejemplo para UI
 

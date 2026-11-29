@@ -10,6 +10,8 @@ const (
 	FileRemoveFailed InstallCode = "file_remove_failed"
 	BackupFailed     InstallCode = "backup_failed"
 	FilePathInvalid  InstallCode = "file_path_invalid"
+	PieceUnknown     InstallCode = "piece_unknown"
+	AssetInvalid     InstallCode = "asset_invalid"
 )
 
 type InstallError = kernel.Error[InstallCode]
@@ -20,6 +22,8 @@ var installErrors = kernel.ErrorCatalog[InstallCode]{
 	FileRemoveFailed: "a file could not be removed",
 	BackupFailed:     "a backup copy could not be saved",
 	FilePathInvalid:  "a file path must stay inside the repository",
+	PieceUnknown:     "no rule or skill has that name",
+	AssetInvalid:     "a catalog file could not be read or rendered",
 }
 
 func FailInstall(
@@ -34,4 +38,8 @@ func FailInstall(
 	}
 
 	return failure.WithCause(cause)
+}
+
+func FailName(code InstallCode, name string) InstallError {
+	return installErrors.Fail(code, map[string]any{"name": name})
 }

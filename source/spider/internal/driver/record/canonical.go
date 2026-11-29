@@ -78,20 +78,24 @@ var (
 		"origin", "refers",
 	}
 	configKeys = []string{
-		"schema", "runners", "review", "limits", "agents", "approved",
+		"schema", "runners", "review", "limits", "agents", "catalog",
+		"approved",
 	}
 	reviewKeys = []string{
 		"convention", "architecture", "product", "domain", "runbook",
 		"decision",
 	}
 	limitKeys    = []string{"guide", "brief", "hook"}
+	catalogKeys  = []string{"skip", "language", "paths"}
+	languageKeys = []string{"code", "ui"}
+	pathsKeys    = []string{"code", "tests", "manifests"}
 	runnerKeys   = []string{"run", "baseline"}
 	approvedKeys = []string{"by", "at", "via", "n"}
 	attestedKeys = []string{"by", "at", "via", "commit", "evidence"}
 	checkKeys    = []string{"runner", "manual"}
 	flowLists    = []string{
 		"paths", "where", "blocks", "implements", "refers", "tags", "applies",
-		"run", "baseline", "agents",
+		"run", "baseline", "agents", "skip",
 	}
 	sortedLists = []string{"blocks", "implements", "refers"}
 	blockLists  = []string{"nongoals", "rejected", "log"}
@@ -240,6 +244,15 @@ func canonicalSection(name string, section *yaml.Node) {
 	case "limits":
 		section.Style = 0
 		canonicalMapping(section, limitKeys)
+	case "catalog":
+		section.Style = 0
+		canonicalMapping(section, catalogKeys)
+	case "language":
+		section.Style = 0
+		canonicalMapping(section, languageKeys)
+	case "paths":
+		section.Style = 0
+		canonicalMapping(section, pathsKeys)
 	}
 }
 

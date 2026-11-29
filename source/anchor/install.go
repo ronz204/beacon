@@ -3,11 +3,13 @@ package anchor
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/ronz204/beacon/source/anchor/internal/action"
 	"github.com/ronz204/beacon/source/anchor/internal/agents"
+	"github.com/ronz204/beacon/source/anchor/internal/driver/catalog"
 	"github.com/ronz204/beacon/source/anchor/internal/driver/files"
 )
 
@@ -16,14 +18,11 @@ const (
 	actionUpdate = "update"
 	actionDelete = "delete"
 	binaryName   = "beacon"
+	commonRoot   = "common"
 	configPath   = ".beacon/config.yaml"
 
 	missingBinaryNote = "beacon is not on PATH; the agent calls it by " +
 		"name, so install it with go install or add it to PATH"
-	latestVersion       = "latest"
-	unpinnedVersionNote = "this beacon has no release version, so the " +
-		"workflow installs the latest one; push a tag or install a tagged " +
-		"beacon and run install again to pin it"
 	versionedHookNote = "the pre-commit hook is a file of the project, so " +
 		"this edits it and the change is committed with the project: "
 )
@@ -32,7 +31,12 @@ func (a Anchor) Install(
 	ctx context.Context,
 	options InstallOptions,
 ) (InstallView, error) {
-	plan, err := a.planner.Plan(ctx, agentOptions(options))
+	pieces, retired, err := a.selection(options)
+	if err != nil {
+		return InstallView{}, err
+	}
+
+	plan, err := a.planner.Plan(ctx, agentOptions(options, pieces, retired))
 	if err != nil {
 		return InstallView{}, err
 	}
@@ -59,7 +63,15 @@ func (a Anchor) Uninstall(
 		Precommit: true,
 	}
 
-	plan, err := a.planner.Withdraw(ctx, agentOptions(everything))
+	pieces, err := a.catalog.Everything(options.Binding.resolved())
+	if err != nil {
+		return InstallView{}, err
+	}
+
+	plan, err := a.planner.Withdraw(
+		ctx,
+		agentOptions(everything, pieces, nil),
+	)
 	if err != nil {
 		return InstallView{}, err
 	}
@@ -100,12 +112,16 @@ func (a Anchor) finish(
 	return view, nil
 }
 
-func agentOptions(options InstallOptions) agents.Options {
+func agentOptions(
+	options InstallOptions,
+	pieces, retired []agents.Piece,
+) agents.Options {
 	return agents.Options{
 		Hooks:     options.Hooks,
 		Reinject:  options.Reinject,
 		Precommit: options.Precommit,
-		CI:        options.CI,
+		Pieces:    pieces,
+		Retired:   retired,
 	}
 }
 
@@ -126,7 +142,7 @@ func skippedParts(options InstallOptions) []string {
 		skipped = append(skipped, string(agents.PartPrecommit))
 	}
 
-	return skipped
+	return append(skipped, options.SkipPieces...)
 }
 
 func (a Anchor) reviewNotes(options InstallOptions) []string {
@@ -134,9 +150,6 @@ func (a Anchor) reviewNotes(options InstallOptions) []string {
 
 	if _, err := a.lookup(binaryName); err != nil {
 		notes = append(notes, missingBinaryNote)
-	}
-	if options.CI != "" && !a.pinned {
-		notes = append(notes, unpinnedVersionNote)
 	}
 	if options.Precommit && versionedHook(a.hookPath) {
 		notes = append(notes, versionedHookNote+a.hookPath)
@@ -216,4 +229,52 @@ func momentNames(moments []agents.Moment) []string {
 	}
 
 	return names
+}
+
+func (a Anchor) Validate(options InstallOptions) error {
+	_, _, err := a.selection(options)
+
+	return err
+}
+
+func (a Anchor) selection(
+	options InstallOptions,
+) ([]agents.Piece, []agents.Piece, error) {
+	binding := options.Binding.resolved()
+
+	pieces, err := a.catalog.Select(options.SkipPieces, binding)
+	if err != nil || !options.Reconcile {
+		return pieces, nil, err
+	}
+
+	every, err := a.catalog.Everything(binding)
+
+	return pieces, retiredFrom(every, pieces), err
+}
+
+func retiredFrom(every, chosen []agents.Piece) []agents.Piece {
+	chosenSomewhere := func(piece agents.Piece) bool {
+		return slices.ContainsFunc(chosen, func(other agents.Piece) bool {
+			return other.Kind == piece.Kind && other.Name == piece.Name
+		})
+	}
+
+	return slices.DeleteFunc(slices.Clone(every), chosenSomewhere)
+}
+
+func (b CatalogBinding) resolved() catalog.Binding {
+	binding := catalog.DefaultBinding()
+
+	if b.Language != "" {
+		binding.Language.Code = b.Language
+	}
+	if b.UI != "" {
+		binding.Language.UI = b.UI
+	}
+
+	binding.Code = b.Code
+	binding.Tests = b.Tests
+	binding.Manifests = b.Manifests
+
+	return binding
 }

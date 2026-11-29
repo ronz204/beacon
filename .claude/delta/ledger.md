@@ -151,10 +151,11 @@ runners:
 | `runners` | Los **ejecutores**: pocos y revisados. Los registros solo pasan parámetros (`pledge`). Un ejecutor visual declara en `baseline` los globs de sus capturas base | Nivel 3 |
 | `review` | Plazo de revisión por tipo de guide y de decisión (`guides`) | Nivel 1 |
 | `limits` | Largo máximo en líneas de una guide, del `brief` y de lo que un hook inyecta a mitad de sesión (`spider`, `anchor`); valores iniciales que se ajustan con el uso | Nivel 1 |
-| `agents` | Agentes instalados (`anchor`) | Nivel 1 |
-| `approved` | `{by, at, via}`: el sí al último cambio de `runners` o `schema` (`deltas`). Lo escribe solo el binario | — |
+| `agents` | Reservada: Anchor todavía no la lee (hoy solo se instala Claude Code) (`anchor`) | Nivel 1 |
+| `catalog` | Piezas que se omiten (`skip`), el idioma (`language`) y los globs donde aplican las rules (`paths`) (`catalog`) | Nivel 3 |
+| `approved` | `{by, at, via}`: el sí al último cambio de `runners`, `schema` o `catalog` (`deltas`). Lo escribe solo el binario | — |
 
-Solo `runners` y `schema` son sensibles porque solo los ejecutores corren código en CI (`deltas`, `snares`). Cambiar los archivos que cubre un `baseline` también es de nivel 3, pero se detecta en el diff del repo y no en `config.yaml` (`deltas`).
+`runners` y `schema` son sensibles porque solo los ejecutores corren código en CI (`deltas`, `snares`); `catalog` lo es porque decide qué reglas y skills recibe el agente (`catalog`). Cambiar los archivos que cubre un `baseline` también es de nivel 3, pero se detecta en el diff del repo y no en `config.yaml` (`deltas`).
 
 ## Ejemplos
 

@@ -1,0 +1,27 @@
+---
+{{if .Code}}paths:
+{{range .Code}}  - "{{.}}"
+{{end}}{{end}}---
+
+# Secure Coding Conventions
+
+This governs how code treats data and secrets that cross a trust boundary. It is a floor, not a threat model.
+
+---
+
+## Boundaries
+
+- Input from a person, file, network or another process is validated where it enters, against what is valid and not against a list of what is bad.
+- Queries, shell commands and paths are built with parameters or argument lists, never by joining strings with input. A path that comes from input is resolved and checked to stay inside its base folder.
+- An error shown to a person says what failed, never paths, queries or stack traces.
+
+## Secrets
+
+- Credentials, tokens and keys never appear in source, tests, fixtures, logs or commit messages. They come from the environment or a secret store.
+- Only `.sample` environment files are versioned.
+- A secret that leaked is rotated. Deleting it from history is not enough.
+
+## Platform
+
+- Cryptography and randomness come from the platform, never from hand-written code. Passwords are hashed with a slow, salted hash.
+- Certificate checks stay on. Turning them off to make something work is a defect.

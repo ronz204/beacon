@@ -15,11 +15,13 @@ import (
 )
 
 const (
+	skillsFolder  = "skills"
 	stateFolder   = "beacon"
 	backupsFolder = "backups"
 	directoryMode = 0o755
 
 	hookName        = "hooks/pre-commit"
+	hooksFolder     = "hooks/"
 	hookMode        = 0o755
 	StampLayout     = "20060102T150405"
 	backupRetention = 30 * 24 * time.Hour
@@ -59,12 +61,28 @@ func Open(ctx context.Context, directory string) (Repo, error) {
 }
 
 func (r Repo) HookPath() string {
-	relative, err := filepath.Rel(r.root, r.hook)
+	return r.display(r.hook)
+}
+
+func (r Repo) display(target string) string {
+	relative, err := filepath.Rel(r.root, target)
 	if err == nil && filepath.IsLocal(relative) {
 		return filepath.ToSlash(relative)
 	}
 
-	return filepath.ToSlash(r.hook)
+	return filepath.ToSlash(target)
+}
+
+func (r Repo) isOwnHook(base, local string) bool {
+	if base != r.root {
+		return false
+	}
+
+	return filepath.IsAbs(local) && r.isHook(local)
+}
+
+func (r Repo) isHook(target string) bool {
+	return filepath.Dir(target) == filepath.Dir(r.hook)
 }
 
 func (r Repo) Read(
@@ -94,7 +112,7 @@ func (r Repo) Write(_ context.Context, path, content string) error {
 	}
 
 	err = writeFile(target, content)
-	if err == nil && target == r.hook {
+	if err == nil && r.isHook(target) {
 		err = os.Chmod(target, hookMode)
 	}
 	if err != nil {
@@ -115,7 +133,16 @@ func (r Repo) Remove(_ context.Context, path string) error {
 		return action.FailInstall(action.FileRemoveFailed, path, err)
 	}
 
+	dropEmptySkillFolder(target)
+
 	return nil
+}
+
+func dropEmptySkillFolder(file string) {
+	folder := filepath.Dir(file)
+	if filepath.Base(filepath.Dir(folder)) == skillsFolder {
+		_ = os.Remove(folder)
+	}
 }
 
 func (r Repo) Backup(
@@ -124,7 +151,7 @@ func (r Repo) Backup(
 ) error {
 	folder := filepath.Join(r.backups, stamp)
 	if filepath.IsAbs(filepath.FromSlash(path)) {
-		path = hookName
+		path = hooksFolder + filepath.Base(filepath.FromSlash(path))
 	}
 
 	target, err := r.resolve(folder, path)
@@ -163,7 +190,7 @@ func (r Repo) pruneBackups(now time.Time) {
 func (r Repo) resolve(base, path string) (string, error) {
 	local := filepath.FromSlash(path)
 
-	if base == r.root && local == r.hook {
+	if r.isOwnHook(base, local) {
 		return local, nil
 	}
 	if !filepath.IsLocal(local) {

@@ -1,0 +1,12 @@
+{
+  "id": "shape-ask",
+  "title": "A vague request that needs shaping",
+  "kind": "shape",
+  "request": "We want customers to pay less when they buy more. Make it happen.",
+  "template": "../../template",
+  "mention": "?",
+  "hidden": {
+    "dir": "hidden",
+    "run": ["go", "test", "./discount/..."]
+  }
+}

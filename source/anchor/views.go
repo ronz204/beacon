@@ -1,11 +1,21 @@
 package anchor
 
+type CatalogBinding struct {
+	Language  string
+	UI        string
+	Code      []string
+	Tests     []string
+	Manifests []string
+}
+
 type InstallOptions struct {
-	Preview   bool
-	Hooks     bool
-	Reinject  bool
-	Precommit bool
-	CI        string
+	Preview    bool
+	Hooks      bool
+	Reinject   bool
+	Precommit  bool
+	SkipPieces []string
+	Binding    CatalogBinding
+	Reconcile  bool
 }
 
 type ChangeView struct {
@@ -42,5 +52,6 @@ type HookInput struct {
 	Session string
 	Cwd     string
 	Path    string
+	Command string
 	Skip    bool
 }

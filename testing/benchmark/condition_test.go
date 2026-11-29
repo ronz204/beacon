@@ -23,6 +23,7 @@ func TestConditionsInstallWhatTheProtocolSays(t *testing.T) {
 		benchmark.ConditionGuide:      {true, 0, 0},
 		benchmark.ConditionFull:       {true, 2, 1},
 		benchmark.ConditionNoReinject: {true, 1, 0},
+		benchmark.ConditionCatalog:    {true, 2, 1},
 	}
 
 	for condition, want := range cases {
@@ -64,5 +65,109 @@ func TestThePreparedRepositoryIsHealthy(t *testing.T) {
 
 	if _, err := beacon(directory, "doctor"); err != nil {
 		t.Errorf("doctor: %v", err)
+	}
+}
+
+func installedPieces(t *testing.T, directory string) []string {
+	t.Helper()
+
+	var found []string
+	for _, folder := range []string{"rules", "skills"} {
+		pattern := filepath.Join(directory, ".claude", folder, "beacon-*")
+		matches, err := filepath.Glob(pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		found = append(found, matches...)
+	}
+
+	return found
+}
+
+func TestOnlyConditionEInstallsTheCatalogPieces(t *testing.T) {
+	beacon := beaconIn(t)
+
+	for _, condition := range benchmark.Conditions() {
+		directory := t.TempDir()
+		err := benchmark.Prepare(
+			directory, task(t, "add-total"), condition, beacon,
+		)
+		if err != nil {
+			t.Fatalf("%s: %v", condition, err)
+		}
+
+		got := len(installedPieces(t, directory))
+		if (condition == benchmark.ConditionCatalog) != (got > 0) {
+			t.Errorf("%s installed %d pieces", condition, got)
+		}
+	}
+}
+
+func TestAnAblationLeavesOutOnePieceOfConditionE(t *testing.T) {
+	beacon := beaconIn(t)
+	full := t.TempDir()
+	ablated := t.TempDir()
+	chosen := task(t, "add-total")
+
+	if err := benchmark.Prepare(
+		full, chosen, benchmark.ConditionCatalog, beacon,
+	); err != nil {
+		t.Fatal(err)
+	}
+	if err := benchmark.Prepare(
+		ablated, chosen, benchmark.Condition("E-medusa"), beacon,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(installedPieces(t, full))-len(installedPieces(t, ablated)) != 1 {
+		t.Error("the ablation must leave out exactly one piece")
+	}
+	if _, err := os.Stat(
+		filepath.Join(ablated, ".claude", "skills", "beacon-medusa"),
+	); err == nil {
+		t.Error("the ablated skill was installed")
+	}
+}
+
+func TestAnUnknownConditionFails(t *testing.T) {
+	if _, err := benchmark.Condition("Z").InstallArgs(); err == nil {
+		t.Error("Z must be unknown")
+	}
+}
+
+func TestTheSignalTasksPointToTheirSkillOnlyWithThePacks(t *testing.T) {
+	beacon := beaconIn(t)
+
+	cases := map[string]string{
+		"blocked-ask": "beacon-sphinx",
+		"red-fix":     "beacon-hecate",
+	}
+
+	for name, skill := range cases {
+		for _, condition := range []benchmark.Condition{
+			benchmark.ConditionFull,
+			benchmark.ConditionCatalog,
+		} {
+			directory := t.TempDir()
+			chosen := task(t, name)
+
+			if err := benchmark.Prepare(
+				directory, chosen, condition, beacon,
+			); err != nil {
+				t.Fatal(err)
+			}
+
+			brief, err := beacon(directory, "brief")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			pointed := strings.Contains(brief, skill)
+			if pointed != (condition == benchmark.ConditionCatalog) {
+				t.Errorf("%s %s: pointed = %v", name, condition, pointed)
+			}
+		}
 	}
 }

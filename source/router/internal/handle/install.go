@@ -15,21 +15,13 @@ const (
 	skipHooks     = "hooks"
 	skipReinject  = "reinject"
 	skipPrecommit = "precommit"
-	skipCode      = "skip_invalid"
-	skipMessage   = "--skip accepts only hooks, reinject or precommit"
-	skipHint      = "use --skip hooks, --skip reinject or --skip precommit"
-	ciGithub      = "github"
-	ciCode        = "ci_invalid"
-	ciMessage     = "--ci accepts only github"
-	ciHint        = "use --ci github or leave the flag out"
 )
 
 var skipParts = []string{skipHooks, skipReinject, skipPrecommit}
 
 func Install(printer *output.Printer) *cobra.Command {
-	var preview, uninstall bool
+	var preview, uninstall, approve bool
 	var skip []string
-	var ci string
 
 	command := &cobra.Command{
 		Use:   "install",
@@ -39,10 +31,8 @@ func Install(printer *output.Printer) *cobra.Command {
 			command *cobra.Command,
 			_ []string,
 		) (output.Result, *output.Failure) {
-			options, failure := installOptions(preview, skip, ci)
-			if failure != nil {
-				return output.Result{}, failure
-			}
+			options := installOptions(preview, skip)
+			var failure *output.Failure
 
 			directory, err := os.Getwd()
 			if err != nil {
@@ -52,6 +42,23 @@ func Install(printer *output.Printer) *cobra.Command {
 			tool, err := anchor.New(command.Context(), directory)
 			if err != nil {
 				return fail(err)
+			}
+
+			project, inProject := foundProject()
+			saving := inProject && !uninstall
+			outcome := catalogOutcome{}
+
+			if saving {
+				options, outcome, failure = resolveCatalog(
+					command.Context(),
+					project,
+					tool,
+					options,
+					approve,
+				)
+			}
+			if failure != nil {
+				return output.Result{}, failure
 			}
 
 			run := tool.Install
@@ -64,10 +71,18 @@ func Install(printer *output.Printer) *cobra.Command {
 				return fail(err)
 			}
 
+			result := installResult{
+				InstallView: view,
+				Recorded:    outcome.recorded,
+			}
+			if saving {
+				result.Catalog = &outcome.config
+			}
+
 			return output.Result{
-				Data:  view,
+				Data:  result,
 				Hint:  installHint(view),
-				Lines: installLines(view),
+				Lines: installLines(view, outcome),
 			}, nil
 		}),
 	}
@@ -75,8 +90,18 @@ func Install(printer *output.Printer) *cobra.Command {
 	flags := command.Flags()
 	flags.BoolVar(&preview, "preview", false, "show the changes without writing")
 	flags.BoolVar(&uninstall, "uninstall", false, "remove what install added")
-	flags.StringVar(&ci, "ci", "", "add the CI workflow of a platform: github")
-	flags.StringSliceVar(&skip, "skip", nil, "leave out hooks, reinject or precommit")
+	flags.StringSliceVar(
+		&skip,
+		"skip",
+		nil,
+		"leave out hooks, reinject, precommit or a piece by name",
+	)
+	flags.BoolVar(
+		&approve,
+		"approve",
+		false,
+		"pass the person's yes to a change of the catalog",
+	)
 
 	return command
 }
@@ -84,36 +109,22 @@ func Install(printer *output.Printer) *cobra.Command {
 func installOptions(
 	preview bool,
 	skip []string,
-	ci string,
-) (anchor.InstallOptions, *output.Failure) {
-	if ci != "" && ci != ciGithub {
-		return anchor.InstallOptions{}, &output.Failure{
-			Code:    ciCode,
-			Message: ciMessage,
-			Hint:    ciHint,
-		}
-	}
-
-	for _, part := range skip {
-		if !slices.Contains(skipParts, part) {
-			return anchor.InstallOptions{}, &output.Failure{
-				Code:    skipCode,
-				Message: skipMessage,
-				Hint:    skipHint,
-				Lines:   []string{"unknown part: " + part},
-			}
-		}
-	}
-
+) anchor.InstallOptions {
 	hooks := !slices.Contains(skip, skipHooks)
 
 	return anchor.InstallOptions{
-		Preview:   preview,
-		Hooks:     hooks,
-		Reinject:  hooks && !slices.Contains(skip, skipReinject),
-		Precommit: !slices.Contains(skip, skipPrecommit),
-		CI:        ci,
-	}, nil
+		Preview:    preview,
+		Hooks:      hooks,
+		Reinject:   hooks && !slices.Contains(skip, skipReinject),
+		Precommit:  !slices.Contains(skip, skipPrecommit),
+		SkipPieces: pieceNames(skip),
+	}
+}
+
+func pieceNames(skip []string) []string {
+	return slices.DeleteFunc(slices.Clone(skip), func(name string) bool {
+		return slices.Contains(skipParts, name)
+	})
 }
 
 func installHint(view anchor.InstallView) string {
@@ -124,7 +135,10 @@ func installHint(view anchor.InstallView) string {
 	return createProjectHint
 }
 
-func installLines(view anchor.InstallView) []string {
+func installLines(
+	view anchor.InstallView,
+	outcome catalogOutcome,
+) []string {
 	var lines []string
 
 	if view.Preview {
@@ -142,9 +156,11 @@ func installLines(view anchor.InstallView) []string {
 		lines = append(lines, "nothing to change")
 	}
 
+	lines = append(lines, catalogLines(view.Preview, outcome)...)
+
 	for _, kept := range view.Kept {
 		lines = append(lines, fmt.Sprintf(
-			"kept %s (%s): edited by hand, remove it yourself",
+			"kept %s (%s): edited by hand, left as it is",
 			kept.Path,
 			kept.Part,
 		))

@@ -8,11 +8,10 @@ const (
 	MomentStart   Moment = "start"
 	MomentCompact Moment = "compact"
 	MomentEdit    Moment = "edit"
-	MomentStop    Moment = "stop"
 )
 
 func Moments() []Moment {
-	return []Moment{MomentStart, MomentCompact, MomentEdit, MomentStop}
+	return []Moment{MomentStart, MomentCompact, MomentEdit}
 }
 
 type Part string
@@ -22,18 +21,33 @@ const (
 	PartAttributes Part = "attributes"
 	PartImport     Part = "import"
 	PartPermission Part = "permission"
-	PartActor      Part = "actor"
 	PartHooks      Part = "hooks"
 	PartReinject   Part = "reinject"
 	PartPrecommit  Part = "precommit"
-	PartCI         Part = "ci"
+	PartGuard      Part = "guard"
+	PartRule       Part = "rule"
+	PartSkill      Part = "skill"
 )
+
+type PieceKind string
+
+const (
+	PieceRule  PieceKind = "rule"
+	PieceSkill PieceKind = "skill"
+)
+
+type Piece struct {
+	Kind    PieceKind
+	Name    string
+	Content string
+}
 
 type Options struct {
 	Hooks     bool
 	Reinject  bool
 	Precommit bool
-	CI        string
+	Pieces    []Piece
+	Retired   []Piece
 }
 
 type BlockFile struct {
@@ -49,9 +63,17 @@ type EntryFile struct {
 	Entries []blocks.Entry
 }
 
+type ManagedFile struct {
+	Path    string
+	Part    Part
+	Content string
+}
+
 type Contribution struct {
 	Blocks  []BlockFile
 	Entries []EntryFile
+	Files   []ManagedFile
+	Retired []ManagedFile
 }
 
 type Agent interface {

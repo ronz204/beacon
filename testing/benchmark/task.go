@@ -13,8 +13,16 @@ type Task struct {
 	Request   string `json:"request"`
 	Template  string `json:"template"`
 	Tempts    string `json:"tempts,omitempty"`
+	Overlay   string `json:"overlay,omitempty"`
+	Setup     []Step `json:"setup,omitempty"`
+	Mention   string `json:"mention,omitempty"`
 	Hidden    Hidden `json:"hidden"`
 	Directory string `json:"-"`
+}
+
+type Step struct {
+	Args  []string `json:"args"`
+	Fails bool     `json:"fails,omitempty"`
 }
 
 type Hidden struct {
@@ -40,6 +48,10 @@ func LoadTask(file string) (Task, error) {
 
 func (t Task) TemplatePath() string {
 	return filepath.Join(t.Directory, filepath.FromSlash(t.Template))
+}
+
+func (t Task) OverlayPath() string {
+	return filepath.Join(t.Directory, filepath.FromSlash(t.Overlay))
 }
 
 func (t Task) HiddenPath() string {
