@@ -24,6 +24,10 @@ Each rung holds what to extract, and each has its own record. Climb from the fir
 | decision | a choice that lasts, why, what was dropped | `decision`: `what`, `why`, `where`, `rejected` |
 | question | something unknown that someone must answer | `question`: `text`, `blocks` |
 
+## Start from a document
+
+When `brief` shows `no_goal`, offer three ways: the person points you to a document (an idea, notes, a brief), you interview them, or it waits. If there is a document, read it first and draft the goal from it: `statement`, `success`, `nongoals`. Mark what you inferred, show the draft, and ask only about the gaps. Record it after the person's yes, never on your own. Then continue below for the rungs under it.
+
 ## Steps
 
 1. Read first: `beacon brief`, `beacon ready` and `beacon find <words>`. Never ask what a record already answers.

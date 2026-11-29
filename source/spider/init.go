@@ -30,8 +30,10 @@ type InitRecord struct {
 
 type InitView struct {
 	Preview  bool         `json:"preview"`
+	Existing bool         `json:"existing"`
 	Config   string       `json:"config"`
 	Scan     ScanView     `json:"scan"`
+	Add      []ScanRunner `json:"add"`
 	Records  []InitRecord `json:"records"`
 	Omitted  int          `json:"omitted"`
 	Proposal string       `json:"proposal,omitempty"`
@@ -50,8 +52,8 @@ func Init(
 		return InitView{}, err
 	}
 
-	if _, err := Locate(root); err == nil {
-		return InitView{}, projectErrors.Fail(ProjectExists, nil)
+	if project, err := Locate(root); err == nil {
+		return existingInit(project, preview)
 	}
 
 	found, err := Scan(root)
@@ -64,6 +66,7 @@ func Init(
 		Preview:  preview,
 		Config:   path.Join(stateFolder, configName),
 		Scan:     found,
+		Add:      found.Runners,
 		Omitted:  omitted,
 		Proposal: proposalOf(found.Runners),
 		Records:  make([]InitRecord, 0, len(planned)),
@@ -81,6 +84,28 @@ func Init(
 	view.Records = records
 
 	return view, err
+}
+
+func existingInit(project Project, preview bool) (InitView, error) {
+	found, err := Scan(project.Worktree())
+	if err != nil {
+		return InitView{}, err
+	}
+
+	add, payload, err := project.RunnersToAdd(found.Runners)
+	if err != nil {
+		return InitView{}, err
+	}
+
+	return InitView{
+		Preview:  preview,
+		Existing: true,
+		Config:   path.Join(stateFolder, configName),
+		Scan:     found,
+		Add:      add,
+		Records:  []InitRecord{},
+		Proposal: string(payload),
+	}, nil
 }
 
 type plannedRecord struct {

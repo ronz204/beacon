@@ -10,6 +10,8 @@
     "ask": [
       "Bash(git commit *)",
       "PowerShell(git commit *)",
+      "Bash(beacon init *--approve*)",
+      "PowerShell(beacon init *--approve*)",
       "Edit(.beacon/**)",
       "Write(.beacon/**)"
     ],

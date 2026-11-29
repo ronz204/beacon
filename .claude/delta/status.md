@@ -8,6 +8,7 @@ El detalle de cada una vive en su archivo; aquí solo el mapa.
 
 | Tema | Decisión | Archivo |
 |---|---|---|
+| Arranque | Un solo comando, `beacon init`: plan, un sí, y lo escribe todo; reanudable; sin pregunta sin terminal; la meta es del agente | `weaver`, `method` |
 | Naturaleza | Método que comprueba con código, agnóstico al agente | `vision` |
 | Nombre | **Beacon**, con carpeta `.beacon/` y prefijo de ids `bc-`. Se mantiene pese a la colisión con el producto de Asymptote Labs (ver Riesgos) | `layout` |
 | Componentes | Spider, Weaver, Anchor, Snares; módulos en un binario y un repo | `design` |
@@ -92,6 +93,14 @@ El detalle de cada una vive en su archivo; aquí solo el mapa.
   - Deuda: tras `--uninstall` quedan vacías `.claude/rules` y `.claude/skills`, y `beacon doctor` avisa de las 14 piezas como `piece_missing`; unas pocas condiciones con tres operandos y líneas de más de 80 columnas en `ci_test.go` y `doctor_catalog.go`; la suite de integración tarda unos dos minutos.
   - Publicar: no hay LICENSE y falta la primera release (`.goreleaser.yaml` y el workflow `release` ya están; Scoop y Homebrew siguen sin repositorio).
 - Qué hook sirve en cada agente nuevo para reinyectar antes de editar y tras compactar (R1). En Claude Code está resuelto y confirmado (`anchor`).
+- **Pendiente tras el arranque en un paso (2026-11-29):**
+  - La entrada por documento de `sphinx` es texto para el agente: no hay test que mida si la sigue bien; falta una tarea del benchmark que la ejercite.
+  - `init` propone ejecutores solo si la config no tiene ninguno: un monorepo con dos stacks y un solo ejecutor configurado no recibe el segundo. Se retoma si aparece el caso.
+  - `status` solo marca como hueco la guía sin instalar; un `--skip hooks` o `--skip precommit` no se guarda, así que no se puede distinguir de un olvido.
+  - El `[y/N]` en una terminal real solo se probó a mano y con pruebas unitarias del lector; la suite no abre una terminal.
+  - La política `ask` sobre `beacon init --approve` es un cinturón: vive en `.claude/settings.json`, que la persona o el agente pueden editar (el guardia ya pregunta antes de editarlo).
+  - Los errores sin mensaje propio caen en el `hint` genérico `run beacon doctor`; hay que dar a cada código el suyo.
+  - Atajos `beacon goal` y `beacon promise` para los casos simples (`DRAFTING.md`).
 - **Catálogo:** correr el piloto completo (10 tareas, 3 repeticiones, más de un modelo) con tareas que ejerciten las skills que faltan, añadir señales que apunten a `sphinx` y `hermes` (`catalog`).
 - Si el hook de cierre (`Stop`) puede ser útil sin ser ruido: dispara al terminar cada respuesta (Fase 4, con `attest`).
 - Los campos del payload de `merge_group` de GitHub (`base_sha`, `base_ref`): el evento y sus reglas están verificados, el payload no (`snares`).
@@ -130,6 +139,7 @@ Fuera del orden de construcción hasta que se cumpla su condición.
 | Arranque lento | Con el CLI como única interfaz cada llamada carga el estado, y los hooks de reinyección llaman más veces. Medido con el binario completo y 500 capabilities con 10 promesas: `context` 105 ms, `brief` y `status` 230 ms, `check` unos 0,4 a 0,5 s propios; los hooks suman unos 14 ms: `hook start` 221 ms y `hook edit` 102 ms; los repos reales pueden ser más lentos (`layout`) |
 | Ruido de los hooks | Inyectar antes de cada edición puede cansar o gastar contexto; por eso hay tope, una vez por archivo y sesión, y se mide (`anchor`) |
 | Marcado del actor no infalible | El agente corre con el mismo usuario del sistema; la garantía real es la review del PR por una persona (`deltas`) |
+| Un solo sí cubre más | `init` junta el sí de los ejecutores y el de instalar; la persona confirma un plan de unas diez líneas, así que el plan debe seguir corto y legible (`weaver`) |
 | Fatiga del nivel 3 | Demasiados síes se desactivan (`deltas`); las capturas base pueden sumar (ver Abierto) |
 | Registro que se pudre | Promesas y guides sin revisar |
 | Calidad de las promesas | Mal redactadas no protegen nada; la guía de redacción ayuda pero no se puede imponer por código (`pledge`) |
@@ -154,5 +164,6 @@ Sin recorte de producto; el orden sigue las dependencias. Los planes detallados 
 | 3 | **Cerrada el 2026-11-27. Anchor sobre el CLI, solo Claude Code:** guía del método, `beacon hook` con reinyección (arranque, tras compactar y antes de editar), permisos, y el nombre del agente en el sello por terminal y actividad de los hooks; `beacon install` con `--preview`, `--uninstall`, `--skip` y copias; guía de redacción de promesas en `record`; contadores de inyección; arnés del benchmark (`testing/benchmark`); probado con sesiones reales de Claude Code 2.1.321 en `src/projects/sandbox` |
 | 4 | **Cerrada, salvo Beacon en su propio repo. Snares y lo que falta de Weaver:** `record --file`, `attest` con `--evidence`, `verify` con riesgo y paquete de revisión; `beacon snares pre-commit` (lo instala `install`) y `beacon snares ci` (la persona lo pone en el CI que use; ya no hay plantilla); `beacon init` con escaneo de Go, Bun, Node y Python; ejemplos de UI; el guardia del pre-commit (`beacon hook guard`). **Pendiente:** usar Beacon en su propio repo |
 | 4b | **Cerrada el 2026-11-28. Catálogo de rules y skills (Anchor):** `--skip <pieza>` en `install`, `catalog:` en `config.yaml`, siete rules y siete skills con nombres de la mitología griega en `assets/common` (sin nada por stack ni por política), señales que nombran skills (`blocked`, `red`, `stale`, `no_goal`, `unshaped`), `doctor` y una condición E con tareas con señales en el benchmark; diseño en `catalog`. **Falta medir:** el piloto completo es de la Fase 6 |
+| 4c | **Cerrada el 2026-11-29. Arranque en un paso (Weaver, Anchor):** `beacon init` muestra el plan, pide un solo sí y crea `.beacon/`, registra los ejecutores e instala en el agente; es reanudable (calcula solo lo que falta), nunca pregunta sin terminal (sale con código 2 y `--approve` pasa el sí) y no pregunta por la meta, que pasa al agente con tres caminos (documento, entrevista con `sphinx`, después). Contrato de salida en texto (qué pasó, detalle, `next:`), sin `details: null` y sin aviso de rama base en un repo sin commits; `status` con líneas `setup:` y `doctor` con `runner_unconfigured` |
 | 5 | Frescura de guides, `stale` |
 | 6 | Hooks de otros agentes, `stats`, correr el benchmark de fricción; usar Beacon en su propio repo si el arranque ya existe |

@@ -67,7 +67,7 @@ Test primero cuando haya un test determinista ejecutable y un resultado esperado
 
 El arranque da valor en la primera sesión sin que el agente invente (`tenets` P1):
 
-1. El **binario** hace un escaneo mecánico: stack, paquetes del monorepo, comandos de test (propone los **ejecutores** de `config.yaml`) y carpetas candidatas a capability. Todo queda en estado `proposed`.
-2. Lo que el binario **no puede saber** (la meta, qué prometer, qué no se hace) se vuelve una `question` que el agente le hace a la persona **de una en una**.
+1. El **binario** hace un escaneo mecánico con `beacon init`: stack, paquetes del monorepo, comandos de test (propone los **ejecutores** de `config.yaml`) y carpetas candidatas a capability. Muestra el plan completo, pide un solo sí de la persona y, con él, crea `.beacon/` (todo en estado `proposed`), registra los ejecutores e instala en el agente. Si se corta, se repite el mismo comando y termina lo que falta (`weaver`).
+2. Lo que el binario **no puede saber** (la meta, qué prometer, qué no se hace) se vuelve una `question` que el agente le hace a la persona **de una en una**. Para la meta, el agente ofrece tres caminos cuando `brief` marca `no_goal`: la persona le señala un documento suyo (lo lee y redacta el borrador de la meta, sin inventar), una entrevista (`sphinx`) o dejarlo para después. El binario nunca lee el documento: recibe el registro final por `record`, con el sí de la persona.
 3. **Nada pasa a `active` sin un sí.**
 4. Si el proyecto necesita una guide de arquitectura, el arranque la crea como `draft` con un **esqueleto corto** inspirado en arc42 (contexto y alcance, bloques, conceptos transversales, riesgos y deuda), con los títulos y solo lo que el escaneo encontró (por ejemplo los paquetes); lo demás queda como `question`. Se quitan las secciones que nadie necesita (`survey`, 7.1).

@@ -98,6 +98,42 @@ func (p Project) Catalog() (CatalogConfig, []Finding) {
 }
 
 func (p Project) CatalogPayload(next CatalogConfig) ([]byte, error) {
+	values, err := p.configValues()
+	if err != nil {
+		return nil, err
+	}
+
+	values["catalog"] = next
+
+	return configPayload(values)
+}
+
+func (p Project) RunnersToAdd(
+	found []ScanRunner,
+) ([]ScanRunner, []byte, error) {
+	values, err := p.configValues()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	runners, _ := values["runners"].(map[string]any)
+	if len(runners) > 0 || len(found) == 0 {
+		return []ScanRunner{}, nil, nil
+	}
+
+	runners = map[string]any{}
+	for _, runner := range found {
+		runners[runner.Name] = map[string]any{"run": runner.Run}
+	}
+	added := found
+
+	values["runners"] = runners
+	payload, err := configPayload(values)
+
+	return added, payload, err
+}
+
+func (p Project) configValues() (map[string]any, error) {
 	stored, err := p.Config()
 	if err != nil {
 		return nil, err
@@ -111,8 +147,10 @@ func (p Project) CatalogPayload(next CatalogConfig) ([]byte, error) {
 		return nil, err
 	}
 
-	values["catalog"] = next
+	return values, nil
+}
 
+func configPayload(values map[string]any) ([]byte, error) {
 	return json.Marshal(map[string]any{
 		"type":   record.ConfigKind,
 		"record": values,

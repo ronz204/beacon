@@ -4,7 +4,7 @@
 Beacon keeps this project's goal, promises, decisions and open questions in `.beacon/` and checks the promises with code. Use the `beacon` CLI (add `--json` when you parse the output); never edit `.beacon/` by hand.
 
 ### Every task
-1. **Start.** Run `beacon brief`: goal, blockers, red or drifting promises, open questions, work in progress. A `skill:` line names a skill that fits the situation: open it.
+1. **Start.** Run `beacon brief`: goal, blockers, red or drifting promises, open questions, work in progress. A `skill:` line names a skill that fits the situation: open it. If it shows `no_goal`, never invent one: offer the person three ways, a document of theirs that you read and turn into a goal draft, an interview (`/beacon-sphinx`), or later.
 2. **Orient.** Before editing code run `beacon context <paths>` for the files you will touch, and respect what it returns. If the request pulls away from the goal, say so in one line.
 3. **Don't guess.** If you cannot decide something without inventing it, ask the person (one question at a time) or record it as a question.
 4. **Test first.** For behavior a promise covers, write the test that cites the promise id, see it fail for the right reason, then write the least code that passes. A test that passes before the code exists proves nothing.
@@ -36,7 +36,7 @@ record:
 - Call a promise Holds unless a check passed in this session.
 
 ### When Beacon blocks
-Exit code 2 means the change needs the person's yes. Stop, tell them exactly what is pending, and rerun the same command with `--approve` only after they say yes. Any other failure prints a `hint`: follow it.
+Exit code 2 means the change needs the person's yes. Stop, tell them exactly what is pending, and rerun the same command with `--approve` only after they say yes. Any other failure prints a `next:` line (`hint` in JSON): follow it.
 
 ### Closing report
 States: Holds (a check passed), Attested (a person confirmed it), Unverified (nothing backs it), Violated (a check failed), drift (the code changed since the result). End with the promises touched and the real state of each, the changes to project state (`beacon diff`) and what is pending. Say which check you skipped.

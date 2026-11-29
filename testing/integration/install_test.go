@@ -171,7 +171,7 @@ func TestInstallPreviewTextNamesTheFilesAndTheirLines(t *testing.T) {
 		"would create AGENTS.md (guide)",
 		"would create .gitattributes (attributes)",
 		"  + .beacon/** text eol=lf",
-		"hint: create .beacon/config.yaml with schema: 1",
+		"next: create .beacon/config.yaml with schema: 1",
 	} {
 		if !strings.Contains(result.Stdout, want) {
 			t.Errorf("missing %q in:\n%s", want, result.Stdout)

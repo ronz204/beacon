@@ -25,15 +25,23 @@ You need `git`, a project in a git repository, and `beacon` on your `PATH` (see 
 ```sh
 cd my-project
 
-beacon init                     # 1. creates .beacon/ and proposes test runners
+beacon init                     # 1. shows a plan, asks once, sets everything up
 ```
 
-`init` prints the runner it found, for example `test-go: go test {pkg} -run {target}`. A runner is code that will run in CI, so it needs your yes. Save the proposal and approve it:
+`init` scans the project, prints what it will do and asks one question:
+
+```text
+stack: go
+runner test-go: go test {pkg} -run {target} (runs in the CI, needs a yes)
+create .beacon with 1 capability (proposed) and 2 open questions
+install AGENTS.md, .gitattributes, CLAUDE.md, .claude/settings.json, .git/hooks/pre-commit
+install 7 rules and 7 skills in .claude
+Continue? [y/N]
+```
+
+A runner is code that will run in CI, so it needs your yes; answering `y` is that yes. Then check the result:
 
 ```sh
-beacon init --json              # copy data.proposal into runners.json
-beacon record --approve --file runners.json     # 2. approve the runner
-beacon install --approve        # 3. install the guide, hooks, rules and skills
 beacon doctor                   # you should see: doctor: no problems found
 ```
 
@@ -55,7 +63,7 @@ record:
 beacon record --file pricing.yaml               # 4. the promise is born as "proposed"
 ```
 
-Make it active by resending the record with the ids Beacon gave it and `status: active`, then approving. [Step 6 of the setup](#6-activate-the-promise) shows the exact file. Finally:
+Make it active by resending the record with the ids Beacon gave it and `status: active`, then approving. [Step 5 of the setup](#5-activate-the-promise) shows the exact file. Finally:
 
 ```sh
 beacon check --all              # you should see: passed bc-xxxx
@@ -123,18 +131,19 @@ Do this once per project, from the repository root. Each step says what you shou
 beacon init
 ```
 
-You should see the detected stack, a proposed runner, and a new open question about the goal of the project. `init` writes `.beacon/` but not the runners yet.
+`init` is the only command you need to set a project up. It shows a plan (the stack, the runner it proposes, what it creates in `.beacon/` and what it installs into the agent), asks `Continue? [y/N]`, and with your yes does all of it:
 
-### 2. Approve the runners
+- creates `.beacon/` with the capabilities it found (all `proposed`) and an open question about the goal;
+- records the runners, which is a level 3 change, so your `y` is the yes;
+- installs the guide, hooks, rules and skills into Claude Code.
 
-A runner is how a check runs a test. Because CI executes it, it is a level 3 change. Show the proposal to whoever owns the project; if they agree:
+A few things worth knowing:
 
-```sh
-beacon init --json              # data.proposal holds the JSON; save it as runners.json
-beacon record --approve --file runners.json
-```
-
-You can also write runners by hand in `.beacon/config.yaml` and approve them the same way:
+- **Look first.** `beacon init --preview` prints the same plan and writes nothing.
+- **No terminal, no prompt.** From a script, or when an agent runs it, `init` never waits for an answer: it prints the plan and exits with code 2 (`approval_required`). Show the plan to the person; with their yes run `beacon init --approve`. The permission policy makes Claude Code ask you before it runs that command.
+- **Safe to repeat.** If it was interrupted, or something is missing, run `beacon init` again: it works out what is still missing and offers only that. When nothing is missing it says `nothing to change`.
+- **Leave something out.** `--skip hooks`, `--skip precommit`, `--skip permissions` or `--skip <piece>` work as in `install`.
+- **Your own runners.** If `.beacon/config.yaml` already has a runner, `init` leaves the runners alone. You can also write them by hand and approve them with `beacon record --approve --file`:
 
 ```yaml
 schema: 1
@@ -143,17 +152,14 @@ runners:
     run: [go, test, "{pkg}", -run, "{target}"]
 ```
 
-### 3. Install into the agent
+### 2. Check what it wrote
 
 ```sh
-beacon install --preview        # what it would write, without touching anything
-beacon install --approve        # write it
+beacon status                   # lines starting with "setup:" name anything still missing
 beacon doctor                   # doctor: no problems found
 ```
 
-`install` is safe to repeat: a second run says `nothing to change`. It needs `--approve` the first time because the `catalog:` section of the config is a level 3 change. From your own terminal you give that yes yourself; an agent has to ask you.
-
-What it writes (commit all of it, it is part of the project):
+Commit everything `init` wrote, it is part of the project:
 
 | Where | What |
 |---|---|
@@ -163,13 +169,19 @@ What it writes (commit all of it, it is part of the project):
 | `.claude/rules/beacon-*` | Seven rules |
 | `.claude/skills/beacon-*` | Seven skills |
 
-Everything Beacon owns is marked, and it backs up any file before changing it (kept 30 days in `.git/beacon/backups/`).
+Everything Beacon owns is marked, and it backs up any file before changing it (kept 30 days in `.git/beacon/backups/`). `beacon install` is still there to change the agent side later (`--preview`, `--skip`, `--uninstall`); it is safe to repeat and says `nothing to change` when there is nothing to do.
 
-### 4. Give the project a goal
+### 3. Give the project a goal
 
-Open Claude Code and answer the open question. With the catalog installed, `beacon brief` says `skill: beacon-sphinx covers a product that is not shaped yet`. Run `/beacon-sphinx`: it interviews you one question at a time and turns your answers into a goal, capabilities and promises.
+`init` does not ask what the project is for: that conversation belongs to your agent. Open Claude Code in the project; when `beacon brief` shows there is no goal, the agent offers three ways:
 
-Prefer to do it by hand? Save this as `goal.yaml`:
+| You prefer | What happens |
+|---|---|
+| To hand over a document | You point to your idea, notes or brief (an `idea.md` works). The agent reads it, drafts the goal, shows you the draft and asks only about the gaps |
+| To be interviewed | `/beacon-sphinx` asks one question at a time and turns your answers into a goal, capabilities and promises |
+| To do it later | Nothing is lost: the question stays open and `beacon status` keeps showing it |
+
+Either way the agent records the goal only after your yes, because a new goal is a level 3 change. Prefer to do it by hand? Save this as `goal.yaml`:
 
 ```yaml
 type: goal
@@ -188,7 +200,7 @@ beacon close <question-id> --reason "Answered by the goal"
 
 A new goal is a level 3 change, so it needs `--approve`. Close the open goal question afterwards. `init` also opens a question for each code area it finds without promises (for example *what should the code in `src/pricing` promise?*); close those as you answer them.
 
-### 5. Write the first promise
+### 4. Write the first promise
 
 A capability groups promises and says which files they cover:
 
@@ -210,7 +222,7 @@ beacon record --file pricing.yaml
 
 You should see a capability id and a promise id (`bc-...`). The test that proves a promise cites its id in its name or first line. [Writing good promises](#writing-good-promises) explains how to word them.
 
-### 6. Activate the promise
+### 5. Activate the promise
 
 A promise is born `proposed`. Making it `active` is your decision. Resend the same record with the ids Beacon gave it and `status: active`:
 
@@ -269,7 +281,7 @@ session starts ──> agent edits ──> agent checks ──> agent hands over
 ```text
 blocked: level 3 changes have no recorded yes
   .beacon/records/capabilities/bc-5b39-pricing.yaml promise bc-e839 promise_text_changed
-hint: ask the person to approve the level 3 changes; if they say yes, send the record again with beacon record --approve
+next: ask the person to approve the level 3 changes; if they say yes, send the record again with beacon record --approve
 ```
 
 The agent is told to stop here, show you exactly what is pending, and resend with `--approve` only after you say yes. If you see it, you are being asked a real question: *do you want to weaken this promise?*
@@ -310,11 +322,11 @@ Every command accepts `--json`. An error with exit code 2 asks for a person's ye
 
 | Command | What it does |
 |---|---|
-| `beacon init` | Start Beacon in a repository |
-| `beacon install` | Install into the agent (`--preview`, `--approve`, `--skip`, `--uninstall`) |
+| `beacon init` | Set a repository up: plan, one yes, then `.beacon/`, runners and install (`--preview`, `--approve`, `--skip`) |
+| `beacon install` | Change the agent side later (`--preview`, `--approve`, `--skip`, `--uninstall`) |
 | `beacon doctor` | Validate the project state |
 | `beacon brief` | The short state; also what the agent sees at the start |
-| `beacon status` | The whole state: reds, drift, blocks and pending yeses |
+| `beacon status` | The whole state: reds, drift, blocks, pending yeses and any setup still missing |
 | `beacon context <paths>` | Which promises and decisions apply to those files |
 | `beacon record --file <path>` | Create or replace a record (`--approve` passes a yes) |
 | `beacon close <id> --reason <text>` | Close a record and archive it |
