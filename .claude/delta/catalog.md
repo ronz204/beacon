@@ -55,7 +55,7 @@ catalog:
     manifests: [package.json] # vendor
 ```
 
-- **Nivel 3** (`deltas`): decide qué reglas y skills recibe el agente. Una persona que ejecuta `install` en una terminal ya da el sí y se sella a su nombre (`ledger`, Actor); un agente sin terminal recibe el código 2 y pide el sí con `--approve`.
+- **Nivel 3** (`deltas`): decide qué reglas y skills recibe el agente. Una persona que ejecuta `install` (o `init`, que instala en el mismo paso) en una terminal ya da el sí y se sella a su nombre (`ledger`, Actor); un agente sin terminal recibe el código 2 y pide el sí con `--approve`.
 - **Orden canónico:** `skip`, `language`, `paths`; las listas van en línea.
 - **Validación:** nombres de pieza de seis letras en minúsculas, idiomas de dos o tres letras y globs válidos (sin `!` ni corchetes, `ledger`). Una pieza que no existe falla al instalar (`piece_unknown`).
 - Sin `paths`, las rules cargan siempre. Con ellos, cargan al tocar un archivo que coincida. `/beacon-clotho` ayuda a escribir la sección con la persona.
@@ -112,7 +112,7 @@ Una petición vaga no se puede detectar con código, así que `sphinx` se dispar
 ## Instalación y experiencia de uso
 
 - **Cero preguntas por defecto:** `beacon install` instala las 14 piezas y sigue. Se ve antes con `--preview`.
-- **Reproducible:** la primera vez, `install` escribe `catalog:` con el idioma, así que quien clone el repo y ejecute `install` obtiene las mismas rules.
+- **Reproducible:** la primera vez, `install` (que `init` ejecuta en el arranque) escribe `catalog:` con el idioma, así que quien clone el repo y ejecute `install` obtiene las mismas rules.
 - **Huella:** cada archivo instalado lleva en su encabezado una línea `beacon: <huella>`, los primeros 16 caracteres del SHA-256 del contenido sin esa línea y con saltos LF. Si coincide, nadie lo editó y `install` puede actualizarlo o `--uninstall` borrarlo; si no, o si no la tiene, se conserva y se informa.
 - **Se quita por piezas o entero:** `--skip <pieza>` (se guarda en `catalog.skip`; `hooks`, `reinject` y `precommit` valen solo para esa ejecución) y `--uninstall`.
 - **Actualizar es volver a instalar:** es idempotente. Lo que la persona editó se conserva y `doctor` avisa de que quedó atrás.

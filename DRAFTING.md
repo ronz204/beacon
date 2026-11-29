@@ -140,3 +140,18 @@ La misma condición E contra E con camino corto, con haiku y las cinco tareas de
 ### Fuentes
 
 - README de Gentle-AI, sección "Measured": <https://raw.githubusercontent.com/Gentleman-Programming/gentle-ai/main/README.md>
+
+---
+
+## Atajos para metas y promesas
+
+**Estado:** borrador. Salió del rediseño del arranque (2026-11-29) y se dejó fuera a propósito.
+
+Hoy una meta o una promesa se crea escribiendo un YAML y enviándolo con `beacon record --file`; la promesa nace `proposed` y activarla pide reenviar el registro con los ids y `status: active`. Para los casos simples sería un paso tedioso.
+
+- `beacon goal "<texto>"` crearía la meta activa (con el sí de la persona en una terminal).
+- `beacon promise "<texto>" --test <ruta>` añadiría una promesa a la capability que cubre esa ruta.
+- Cuando una persona en una terminal crea una promesa, nacería activa, sin el reenvío.
+
+**Por qué no se hizo:** `record` es la única puerta de escritura y concentra la validación y los niveles; un atajo nuevo duplica esa superficie. Se retoma si el arranque en un paso no basta y la fricción medida muestra que escribir el YAML es lo que frena.
+
