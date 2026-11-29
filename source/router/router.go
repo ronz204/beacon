@@ -51,6 +51,7 @@ func newRoot(printer *output.Printer) *cobra.Command {
 		Short:         "Project memory with checked promises",
 		SilenceUsage:  true,
 		SilenceErrors: true,
+		Version:       versionText(),
 		CompletionOptions: cobra.CompletionOptions{
 			DisableDefaultCmd: true,
 		},
