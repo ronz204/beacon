@@ -84,6 +84,16 @@ A new promise enters as `proposed`; activating it is a change that needs a perso
 
 The guard (`beacon hook guard`) rejects `git commit --no-verify`, the same command wrapped in `bash -c`, and `-c core.hooksPath`; it asks before `beacon install --uninstall` or before editing `.claude/settings.json`.
 
+### Permissions template
+
+`beacon install` only allows its own commands (`Bash(beacon *)` and `PowerShell(beacon *)`). It does not decide what else the agent may run. `templates/claude/settings.json` is a starting point you can copy to `.claude/settings.json` before installing:
+
+- **allow:** read-only git (`status`, `diff`, `log`, `show`).
+- **ask:** `git commit`, and any edit to `.beacon/`, which should go through the CLI.
+- **deny:** `git push`, `git pull`, `git reset --hard`, `git clean`, and reading `.env` files and `secrets/`, for both the Bash and PowerShell tools.
+
+`install` keeps these rules and adds its own; `install --uninstall` gives the file back byte for byte (both are covered by a test). Claude Code ignores `allow` entries of a workspace you have not trusted yet in non-interactive mode, but `deny` rules still apply. Adjust the list to your project: it is a template, not a policy.
+
 ### The catalog
 
 | Piece | What it is for |
@@ -180,6 +190,7 @@ source/kernel/     pure bases: errors, ids, actor
 source/system/     atomic writes and git execution
 testing/           binary tests, the benchmark harness and helpers
 scripts/           installers
+templates/         settings templates to copy into a project
 .claude/delta/     design knowledge base (Spanish)
 ```
 
