@@ -5,10 +5,10 @@ Adaptadores que instalan Beacon en cada agente. Son **transporte opaco**: no tom
 ## Qué instala
 
 1. **Bloque de guía del método:** unas 20 líneas en inglés (`survey`, E2), siete reglas (ver abajo).
-2. **Hooks** donde el agente los soporte (ver "Hooks y reinyección"). Son recordatorio, no garantía (`design`).
+2. **Hooks** donde el agente los soporte (ver "Hooks y reinyección"), incluido el guardia del pre-commit (`hook guard`). Son recordatorio, no garantía (`design`).
 3. **Permiso para `beacon`:** la regla que evita que el agente pida aprobación en cada comando. En Claude Code son dos, una por herramienta de shell (`Bash(beacon *)` y `PowerShell(beacon *)`). Un comando compuesto o una tubería hacia `beacon` sigue pidiendo permiso (ver "Hooks de Claude Code").
 4. **Nombre del agente para el sello:** no se instala nada. Cada `beacon hook` anota qué agente corrió en el worktree y el binario lo usa como `via` cuando el sí llega sin terminal (`ledger`, sección Actor). Es un marcado, no una prueba (`deltas`).
-5. **Comandos** nativos si el agente los admite.
+5. **Comandos** nativos si el agente los admite: no hay ninguno todavía; las skills se invocan como `/beacon-<nombre>`.
 6. **Catálogo de rules y skills:** 7 rules y 7 skills propias, con el prefijo `beacon-` (`catalog`).
 
 ## Hooks y reinyección

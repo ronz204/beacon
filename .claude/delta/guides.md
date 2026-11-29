@@ -51,7 +51,7 @@ Una guide se marca como posiblemente desactualizada cuando:
 - pasó su plazo (`reviewed` más `review`), o
 - el código bajo su `applies` recibió **10 o más commits** desde la última revisión (se calcula con git). Para una decisión cuenta su `where`. El umbral es un valor inicial que se ajusta con la medición de fricción.
 
-La segunda señal es determinista y sin modelo. Aparece en `beacon stale` y en el `brief` (`spider`).
+La segunda señal es determinista y sin modelo. Aparece en el `brief` (`spider`); el comando `beacon stale` llega en la Fase 5.
 
 **Fecha base:** `reviewed`. Si falta, en una guide se usa la fecha del último commit que tocó el archivo y en una decisión su `created`. Una revisión es un cambio de nivel 1: la persona confirma que sigue vigente y el agente actualiza `reviewed`.
 

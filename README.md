@@ -54,15 +54,14 @@ beacon/
 │  │  ├─ views.go
 │  │  └─ internal/
 │  │     ├─ domain/blocks/      # bloques gestionados y entradas JSON
-│  │     ├─ action/             # plan, apply, hook
-│  │     ├─ agents/             # contrato Agent y claude
-│  │     ├─ assets/             # guía del método y catálogo (rules y skills)
-│  │     └─ driver/             # files (con copias) y double
+│  │     ├─ action/             # plan, apply, hook y el guardia
+│  │     ├─ agents/             # contrato Agent, claude y el hook de git
+│  │     ├─ assets/             # guía del método y common/ (rules y skills)
+│  │     └─ driver/             # catalog, files (con copias) y double
 │  └─ snares/                   # git hooks y CI
 │     ├─ snares.go
 │     └─ internal/
-│        ├─ action/
-│        └─ assets/
+│        └─ action/
 ├─ go.mod
 ├─ AGENTS.md
 └─ README.md
