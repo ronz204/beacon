@@ -1,10 +1,16 @@
-# Beacon
+<p align="center">
+  <img src="assets/brand/logo.svg" width="144" alt="Beacon logo: a lighthouse whose lamp holds a check mark">
+</p>
+
+<h1 align="center">Beacon</h1>
+
+<p align="center"><strong>Project memory with checked promises.</strong></p>
 
 Beacon stores what a project promises and checks with code that the promises hold. It is built for working with coding agents: the agent can write the code, but it cannot quietly change what was agreed.
 
 It is a single Go binary with no server and no database. Everything lives in the repository: records in `.beacon/` (YAML, versioned with git) and local state in `.git/beacon/`.
 
-**Status:** pre-release, with no published releases yet. It only installs into Claude Code. The design knowledge base is in `.claude/delta/` (written in Spanish) and starts at `portal.md`.
+**Status:** pre-release. It only installs into Claude Code. The [manual](MANUAL.md) walks through adopting it in a project, working with it day to day, and enforcing it in a team. The design notes are in `.claude/delta/` and start at `portal.md`.
 
 ## The problem
 
@@ -40,7 +46,7 @@ Releases ship binaries for Windows, Linux and macOS on amd64 and arm64. Check th
 
 ## Get started
 
-Inside a git repository:
+The [manual](MANUAL.md) covers every step in detail. The short version, inside a git repository:
 
 ```sh
 beacon init                    # creates .beacon/ and an open question about the goal
@@ -191,7 +197,8 @@ source/system/     atomic writes and git execution
 testing/           binary tests, the benchmark harness and helpers
 scripts/           installers
 templates/         settings templates to copy into a project
-.claude/delta/     design knowledge base (Spanish)
+.claude/delta/     design knowledge base
+assets/brand/      logo and social preview
 ```
 
 Dependencies point one way (`router → snares → weaver → spider`, and `router → anchor`). Each piece is exposed through its root package and keeps the rest in its `internal/`, with the `domain`, `action` and `driver` layers it needs. The full rules are in `.claude/delta/layout.md` and `.claude/rules/`.
