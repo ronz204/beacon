@@ -109,7 +109,10 @@ func Prepare(
 	}
 
 	for _, step := range task.Setup {
-		_, _ = beacon(directory, step...)
+		_, err := beacon(directory, step.Args...)
+		if err != nil && !step.Fails {
+			return fmt.Errorf("setup %v: %w", step.Args, err)
+		}
 	}
 
 	return git(directory, "add", ".")

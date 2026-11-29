@@ -17,7 +17,7 @@ const (
 
 var hookErrors = kernel.ErrorCatalog[HookCode]{
 	HookAgentUnknown: "the agent has no hook adapter",
-	HookEventUnknown: "the hook event must be start or edit",
+	HookEventUnknown: "the hook event must be start, edit or guard",
 	HookInputInvalid: "the agent sent hook input Beacon cannot read",
 }
 

@@ -27,7 +27,7 @@ func Hook(printer *output.Printer) *cobra.Command {
 
 	command := &cobra.Command{
 		Use:   "hook <event>",
-		Short: "Answer an agent hook: start or edit",
+		Short: "Answer an agent hook: start, edit or guard",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(command *cobra.Command, args []string) error {
 			err := runHook(command, printer, agent, args[0])

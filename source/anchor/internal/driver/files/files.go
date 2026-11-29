@@ -73,6 +73,14 @@ func (r Repo) display(target string) string {
 	return filepath.ToSlash(target)
 }
 
+func (r Repo) isOwnHook(base, local string) bool {
+	if base != r.root {
+		return false
+	}
+
+	return filepath.IsAbs(local) && r.isHook(local)
+}
+
 func (r Repo) isHook(target string) bool {
 	return filepath.Dir(target) == filepath.Dir(r.hook)
 }
@@ -182,7 +190,7 @@ func (r Repo) pruneBackups(now time.Time) {
 func (r Repo) resolve(base, path string) (string, error) {
 	local := filepath.FromSlash(path)
 
-	if base == r.root && filepath.IsAbs(local) && r.isHook(local) {
+	if r.isOwnHook(base, local) {
 		return local, nil
 	}
 	if !filepath.IsLocal(local) {

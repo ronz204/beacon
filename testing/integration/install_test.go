@@ -448,3 +448,17 @@ func TestNoInstalledSkillIsNamedLikeABeaconCommand(t *testing.T) {
 		t.Errorf("skills %d, commands %v", skills, commands)
 	}
 }
+
+func TestInstallWorksInAProjectFolderThatHasNoConfigYet(t *testing.T) {
+	root := newBareRepository(t)
+	utilities.WriteFile(t, root, ".beacon/records/keep", "x")
+
+	result := utilities.Beacon(t, root, "install", "--json", "--approve")
+
+	if result.Code != 0 {
+		t.Fatalf("exit %d: %s", result.Code, result.Stdout)
+	}
+	if !present(root, recordRule) {
+		t.Error("the rule was not installed")
+	}
+}

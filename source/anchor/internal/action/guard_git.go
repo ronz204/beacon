@@ -4,12 +4,18 @@ import "strings"
 
 const noVerify = "--no-verify"
 
+const valueLetters = "mFCcSu"
+
 var valueOptions = map[string]bool{
 	"-c": true, "-C": true, "--git-dir": true, "--work-tree": true,
 	"--namespace": true, "--exec-path": true, "--super-prefix": true,
 }
 
-var valueLetters = "mFCcSu"
+var commitValueOptions = map[string]bool{
+	"--message": true, "--file": true, "--author": true, "--date": true,
+	"--template": true, "--reuse-message": true, "--reedit-message": true,
+	"--fixup": true, "--squash": true, "--cleanup": true,
+}
 
 func skipsHook(args []string) bool {
 	command, rest := subcommand(args)
@@ -42,20 +48,33 @@ func subcommand(args []string) (string, []string) {
 }
 
 func skipsInCommit(args []string) bool {
-	for _, token := range args {
+	for index := 0; index < len(args); index++ {
+		token := args[index]
+
 		switch {
 		case strings.HasPrefix(token, "--"):
 			if isNoVerify(token) {
 				return true
 			}
+			if takesNext(token) {
+				index++
+			}
 		case strings.HasPrefix(token, "-") && len(token) > 1:
-			if hasShortSkip(token[1:]) {
+			skip, takes := scanLetters(token[1:])
+			if skip {
 				return true
+			}
+			if takes {
+				index++
 			}
 		}
 	}
 
 	return false
+}
+
+func takesNext(option string) bool {
+	return commitValueOptions[option]
 }
 
 func isNoVerify(option string) bool {
@@ -63,17 +82,17 @@ func isNoVerify(option string) bool {
 		strings.HasPrefix(noVerify, option)
 }
 
-func hasShortSkip(letters string) bool {
-	for _, letter := range letters {
+func scanLetters(letters string) (skip, takesNext bool) {
+	for index, letter := range letters {
 		if letter == 'n' {
-			return true
+			return true, false
 		}
 		if strings.ContainsRune(valueLetters, letter) {
-			return false
+			return false, index == len(letters)-1
 		}
 	}
 
-	return false
+	return false, false
 }
 
 func gitArguments(tokens segment) ([]string, bool) {

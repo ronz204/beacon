@@ -21,53 +21,59 @@ const (
 		"the person before running it"
 )
 
+const nestingLimit = 4
+
 type Verdict struct {
 	Decision string
 	Reason   string
 }
 
-var mutations = map[string]bool{
-	"rm": true, "del": true, "erase": true, "remove-item": true,
-	"mv": true, "move": true, "move-item": true, "rename-item": true,
-	"cp": true, "copy": true, "copy-item": true, "chmod": true,
-	"sed": true, "set-content": true, "add-content": true,
-	"out-file": true, "tee": true, "truncate": true, "ln": true, ">": true,
-}
+var (
+	wipes = map[string]bool{
+		"rm": true, "del": true, "erase": true, "remove-item": true,
+		"mv": true, "move": true, "move-item": true, "rename-item": true,
+		"chmod": true, "truncate": true, "set-content": true,
+		"add-content": true, "out-file": true, "tee": true,
+	}
+	copies = map[string]bool{
+		"cp": true, "copy": true, "copy-item": true, "ln": true,
+	}
+	readFlags = []string{"--get", "--list", "--show-origin", "-l"}
+)
 
 func GuardCommand(command string) Verdict {
-	lower := strings.ToLower(command)
-
-	if strings.Contains(lower, "core.hookspath") &&
-		!strings.Contains(lower, "--get") &&
-		!strings.Contains(lower, "--list") {
-		return Verdict{Deny, skipReason}
-	}
-	if strings.Contains(lower, "alias.") &&
-		strings.Contains(lower, "no-verify") {
-		return Verdict{Deny, skipReason}
-	}
-
 	return judge(command, 0)
 }
-
-const nestingLimit = 4
 
 func judge(command string, depth int) Verdict {
 	for _, tokens := range segmentsOf(command) {
 		if verdict := judgeSegment(tokens); verdict.Decision != Allow {
 			return verdict
 		}
-		if depth >= nestingLimit || !hasInterpreter(tokens) {
+		if depth >= nestingLimit {
 			continue
 		}
 
-		for _, token := range tokens {
-			if !strings.ContainsAny(token, " \t") {
-				continue
-			}
-			if verdict := judge(token, depth+1); verdict.Decision != Allow {
-				return verdict
-			}
+		if verdict := judgeInside(tokens, depth); verdict.Decision != Allow {
+			return verdict
+		}
+	}
+
+	return Verdict{}
+}
+
+func judgeInside(tokens segment, depth int) Verdict {
+	wrapped := hasInterpreter(tokens)
+
+	for _, token := range tokens {
+		spaced := strings.ContainsAny(token, " \t\n")
+		nested := hasSubstitution(token) || (wrapped && spaced)
+		if !nested {
+			continue
+		}
+
+		if verdict := judge(token, depth+1); verdict.Decision != Allow {
+			return verdict
 		}
 	}
 
@@ -75,33 +81,107 @@ func judge(command string, depth int) Verdict {
 }
 
 func judgeSegment(tokens segment) Verdict {
-	if args, found := gitArguments(tokens); found && skipsHook(args) {
+	args, isGit := gitArguments(tokens)
+
+	switch {
+	case isGit && skipsHook(args):
 		return Verdict{Deny, skipReason}
-	}
-	if touchesHooks(tokens) {
+	case redirectsHooks(tokens), setsAliasOrHooksPath(tokens):
+		return Verdict{Deny, skipReason}
+	case touchesHooks(tokens):
 		return Verdict{Deny, hooksReason}
-	}
-	if unsettlesInstall(tokens) {
+	case unsettlesInstall(tokens):
 		return Verdict{Ask, installReason}
 	}
 
 	return Verdict{}
 }
 
-func touchesHooks(tokens segment) bool {
-	inHooks, mutates := false, false
-
-	for _, token := range tokens {
-		lower := strings.ToLower(token)
-		if strings.Contains(lower, ".git/hooks") ||
-			strings.Contains(lower, `.git\hooks`) {
-			inHooks = true
-		}
-
-		mutates = mutates || mutations[baseName(lower)]
+func setsAliasOrHooksPath(tokens segment) bool {
+	if mentions(tokens, "core.hookspath") {
+		return !hasAny(tokens, readFlags)
 	}
 
-	return inHooks && mutates
+	return mentions(tokens, "alias.") && mentions(tokens, "no-verify")
+}
+
+func mentions(tokens segment, needle string) bool {
+	for _, token := range tokens {
+		if strings.Contains(strings.ToLower(token), needle) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func hasAny(tokens segment, flags []string) bool {
+	for _, token := range tokens {
+		for _, flag := range flags {
+			if strings.ToLower(token) == flag {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+func inHooks(token string) bool {
+	lower := strings.ToLower(token)
+
+	return strings.Contains(lower, ".git/hooks") ||
+		strings.Contains(lower, `.git\hooks`)
+}
+
+func redirectsHooks(tokens segment) bool {
+	for index, token := range tokens {
+		isRedirect := token == ">" && index+1 < len(tokens)
+		if isRedirect && inHooks(tokens[index+1]) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func touchesHooks(tokens segment) bool {
+	for index, token := range tokens {
+		verb := baseName(token)
+		rest := tokens[index+1:]
+
+		if wipes[verb] && anyInHooks(rest) {
+			return true
+		}
+		if verb == "sed" && sedInPlace(rest) && anyInHooks(rest) {
+			return true
+		}
+		if copies[verb] && len(rest) > 0 && inHooks(rest[len(rest)-1]) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func anyInHooks(tokens []string) bool {
+	for _, token := range tokens {
+		if inHooks(token) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func sedInPlace(tokens []string) bool {
+	for _, token := range tokens {
+		if strings.HasPrefix(token, "-i") || token == "--in-place" {
+			return true
+		}
+	}
+
+	return false
 }
 
 func unsettlesInstall(tokens segment) bool {

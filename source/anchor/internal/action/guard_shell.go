@@ -7,7 +7,7 @@ type segment []string
 func segmentsOf(command string) []segment {
 	scan := scanner{}
 
-	runes := []rune(command)
+	runes := []rune(joinLines(command))
 	for index := 0; index < len(runes); index++ {
 		scan.read(runes, &index)
 	}
@@ -16,6 +16,16 @@ func segmentsOf(command string) []segment {
 	scan.cut()
 
 	return scan.found
+}
+
+func joinLines(command string) string {
+	joined := command
+
+	for _, pair := range []string{"\\\r\n", "\\\n", "`\r\n", "`\n"} {
+		joined = strings.ReplaceAll(joined, pair, " ")
+	}
+
+	return joined
 }
 
 type scanner struct {
@@ -65,11 +75,12 @@ func (s *scanner) inSingle(char rune) {
 
 func (s *scanner) inDouble(runes []rune, index *int) {
 	char := runes[*index]
+	escaped := char == '\\' && *index+1 < len(runes) && runes[*index+1] == '"'
 
 	switch {
 	case char == '"':
 		s.double = false
-	case char == '\\' && *index+1 < len(runes) && runes[*index+1] == '"':
+	case escaped:
 		s.word.WriteRune('"')
 		*index++
 	default:
@@ -96,10 +107,9 @@ func (s *scanner) cut() {
 
 func baseName(token string) string {
 	cut := strings.LastIndexAny(token, `/\`)
+	name := strings.ToLower(token[cut+1:])
 
-	return strings.ToLower(strings.TrimSuffix(
-		strings.ToLower(token[cut+1:]), ".exe",
-	))
+	return strings.TrimSuffix(name, ".exe")
 }
 
 var interpreters = map[string]bool{
@@ -117,4 +127,8 @@ func hasInterpreter(tokens segment) bool {
 	}
 
 	return false
+}
+
+func hasSubstitution(token string) bool {
+	return strings.Contains(token, "$(") || strings.Contains(token, "`")
 }

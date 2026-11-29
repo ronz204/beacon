@@ -95,13 +95,13 @@ var (
 	checkKeys    = []string{"runner", "manual"}
 	flowLists    = []string{
 		"paths", "where", "blocks", "implements", "refers", "tags", "applies",
-		"run", "baseline", "agents", "policies", "skip", "stacks",
+		"run", "baseline", "agents", "skip",
 	}
 	sortedLists = []string{"blocks", "implements", "refers"}
 	blockLists  = []string{"nongoals", "rejected", "log"}
 	typedFields = []string{
 		"created", "reviewed", "at", "always", "schema", "guide", "brief",
-		"hook", "n", "min", "max",
+		"hook", "n",
 	}
 )
 

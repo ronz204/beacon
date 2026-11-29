@@ -79,7 +79,7 @@ func keptFinding(kept anchor.KeptView) spider.Finding {
 	return spider.Finding{
 		Severity: warning,
 		Code:     pieceEdited,
-		Message:  "catalog piece was edited by hand; install leaves it as it is",
+		Message:  "catalog piece was edited by hand; install keeps it",
 		File:     kept.Path,
 	}
 }

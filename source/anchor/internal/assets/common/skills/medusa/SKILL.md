@@ -11,7 +11,7 @@ Test a decision against someone who has not seen your reasoning. Agreeing with y
 
 - The person asks to challenge a design, a dependency or a plan before it is built.
 - A decision is costly to undo and affects other capabilities.
-- `beacon stale` lists a decision that is past its review date.
+- `beacon brief` shows a decision as stale, past its review date.
 
 ## Steps
 

@@ -44,6 +44,12 @@ func TestTheGuardDeniesWhatSkipsOrChangesTheCommitHook(t *testing.T) {
 		`echo exit 0 > .git/hooks/pre-commit`,
 		`sed -i 's/beacon/true/' ".git/hooks/pre-commit"`,
 		`mv .git/hooks/pre-commit /tmp`,
+		"git commit -m x \\\n  --no-verify",
+		"git commit -m x `\n  --no-verify",
+		`git config --get core.hooksPath && git config core.hooksPath /dev/null`,
+		`echo "$(git commit -n -m x)"`,
+		`cp /tmp/evil .git/hooks/pre-commit`,
+		`sed -i 's/beacon/true/' .git/hooks/pre-commit`,
 	}
 
 	for _, command := range denied {
@@ -62,6 +68,12 @@ func TestTheGuardLetsOrdinaryCommandsPass(t *testing.T) {
 		`git commit -am "feat(anchor): add the guard"`,
 		`git commit -m "x" -F message.txt`,
 		`git commit --amend --no-edit`,
+		`git commit -m "- fix handling of names"`,
+		`git commit -F "- notes"`,
+		`git commit --message "- handle nothing" --signoff`,
+		`cat .git/hooks/pre-commit > /tmp/x`,
+		`cp .git/hooks/pre-commit /tmp/backup`,
+		`sed -n p .git/hooks/pre-commit`,
 		`git commit --no-gpg-sign -m "x"`,
 		`git commit -S -m "x"`,
 		`git log --oneline -n 5`,

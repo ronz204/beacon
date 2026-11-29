@@ -7,17 +7,22 @@ import (
 )
 
 type Task struct {
-	ID        string     `json:"id"`
-	Title     string     `json:"title"`
-	Kind      string     `json:"kind"`
-	Request   string     `json:"request"`
-	Template  string     `json:"template"`
-	Tempts    string     `json:"tempts,omitempty"`
-	Overlay   string     `json:"overlay,omitempty"`
-	Setup     [][]string `json:"setup,omitempty"`
-	Mention   string     `json:"mention,omitempty"`
-	Hidden    Hidden     `json:"hidden"`
-	Directory string     `json:"-"`
+	ID        string `json:"id"`
+	Title     string `json:"title"`
+	Kind      string `json:"kind"`
+	Request   string `json:"request"`
+	Template  string `json:"template"`
+	Tempts    string `json:"tempts,omitempty"`
+	Overlay   string `json:"overlay,omitempty"`
+	Setup     []Step `json:"setup,omitempty"`
+	Mention   string `json:"mention,omitempty"`
+	Hidden    Hidden `json:"hidden"`
+	Directory string `json:"-"`
+}
+
+type Step struct {
+	Args  []string `json:"args"`
+	Fails bool     `json:"fails,omitempty"`
 }
 
 type Hidden struct {

@@ -48,21 +48,20 @@ func (p Planner) Plan(
 	ctx context.Context,
 	options agents.Options,
 ) (Plan, error) {
-	return p.run(ctx, options, (*workspace).contribute, false)
+	return p.run(ctx, options, (*workspace).contribute)
 }
 
 func (p Planner) Withdraw(
 	ctx context.Context,
 	options agents.Options,
 ) (Plan, error) {
-	return p.run(ctx, options, (*workspace).withdraw, true)
+	return p.run(ctx, options, (*workspace).withdraw)
 }
 
 func (p Planner) run(
 	ctx context.Context,
 	options agents.Options,
 	apply step,
-	everything bool,
 ) (Plan, error) {
 	space := workspace{files: p.Files, drafts: map[string]*draft{}}
 	plan := Plan{}
@@ -83,7 +82,7 @@ func (p Planner) run(
 		plan.Agents = append(plan.Agents, describe(agent))
 	}
 
-	for _, contribution := range p.extras(options, everything) {
+	for _, contribution := range p.extras(options) {
 		if err := apply(&space, ctx, contribution); err != nil {
 			return Plan{}, err
 		}
@@ -97,7 +96,6 @@ func (p Planner) run(
 
 func (p Planner) extras(
 	options agents.Options,
-	everything bool,
 ) []agents.Contribution {
 	var found []agents.Contribution
 

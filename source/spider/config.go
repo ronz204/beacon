@@ -56,6 +56,12 @@ func runnersOf(config record.Config) []RunnerConfig {
 	return runners
 }
 
+func (p Project) HasConfig() bool {
+	_, err := os.Stat(p.store.ConfigFile())
+
+	return err == nil
+}
+
 func (p Project) Config() (StoredRecord, error) {
 	file := p.store.ConfigFile()
 
@@ -76,6 +82,10 @@ func (p Project) Config() (StoredRecord, error) {
 }
 
 func (p Project) Catalog() (CatalogConfig, []Finding) {
+	if !p.HasConfig() {
+		return CatalogConfig{}, nil
+	}
+
 	config, failures := p.store.LoadConfig()
 	catalog := config.Catalog
 

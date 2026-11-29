@@ -88,7 +88,8 @@ func (c ClaudeCode) Run(
 	)
 
 	err := command.Run()
-	if ctx.Err() != nil || (err != nil && stdout.Len() == 0) {
+	empty := err != nil && stdout.Len() == 0
+	if ctx.Err() != nil || empty {
 		return nil, fmt.Errorf("claude: %w", errors.Join(err, ctx.Err()))
 	}
 

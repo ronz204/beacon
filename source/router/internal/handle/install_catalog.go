@@ -58,6 +58,10 @@ func resolveCatalog(
 		return options, catalogOutcome{}, errorFailure(err)
 	}
 
+	if !project.HasConfig() {
+		return resolved, catalogOutcome{config: desired}, nil
+	}
+
 	outcome := catalogOutcome{
 		config:  desired,
 		changed: !sameCatalog(current, desired),
@@ -132,9 +136,16 @@ func sameCatalog(a, b spider.CatalogConfig) bool {
 		return false
 	}
 
-	return slices.Equal(a.Paths.Code, b.Paths.Code) &&
-		slices.Equal(a.Paths.Tests, b.Paths.Tests) &&
-		slices.Equal(a.Paths.Manifests, b.Paths.Manifests)
+	return samePaths(a.Paths, b.Paths)
+}
+
+func samePaths(a, b spider.CatalogPaths) bool {
+	if !slices.Equal(a.Code, b.Code) {
+		return false
+	}
+
+	return slices.Equal(a.Tests, b.Tests) &&
+		slices.Equal(a.Manifests, b.Manifests)
 }
 
 func optionsFor(
