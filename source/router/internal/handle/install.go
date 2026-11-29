@@ -1,6 +1,7 @@
 package handle
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"slices"
@@ -37,58 +38,20 @@ func Install(printer *output.Printer) *cobra.Command {
 			command *cobra.Command,
 			_ []string,
 		) (output.Result, *output.Failure) {
-			options := installOptions(preview, skip)
-			var failure *output.Failure
-
-			directory, err := os.Getwd()
-			if err != nil {
-				return output.Result{}, projectFailure(err)
-			}
-
-			tool, err := anchor.New(command.Context(), directory)
-			if err != nil {
-				return fail(err)
-			}
-
-			project, inProject := foundProject()
-			saving := inProject && !uninstall
-			outcome := catalogOutcome{}
-
-			if saving {
-				options, outcome, failure = resolveCatalog(
-					command.Context(),
-					project,
-					tool,
-					options,
-					approve,
-				)
-			}
+			run, failure := runInstall(
+				command.Context(),
+				installOptions(preview, skip),
+				uninstall,
+				approve,
+			)
 			if failure != nil {
 				return output.Result{}, failure
 			}
 
-			run := tool.Install
-			if uninstall {
-				run = tool.Uninstall
-			}
-
-			view, err := run(command.Context(), options)
-			if err != nil {
-				return fail(err)
-			}
-
-			result := installResult{
-				InstallView: view,
-				Recorded:    outcome.recorded,
-			}
-			if saving {
-				result.Catalog = &outcome.config
-			}
-
 			return output.Result{
-				Data:  result,
-				Hint:  installHint(view),
-				Lines: installLines(view, outcome),
+				Data:  run.result(),
+				Hint:  installHint(run.view),
+				Lines: installLines(run.view, run.outcome),
 			}, nil
 		}),
 	}
@@ -110,6 +73,71 @@ func Install(printer *output.Printer) *cobra.Command {
 	)
 
 	return command
+}
+
+type installRun struct {
+	view    anchor.InstallView
+	outcome catalogOutcome
+	saving  bool
+}
+
+func (r installRun) result() installResult {
+	result := installResult{
+		InstallView: r.view,
+		Recorded:    r.outcome.recorded,
+	}
+	if r.saving {
+		result.Catalog = &r.outcome.config
+	}
+
+	return result
+}
+
+func runInstall(
+	ctx context.Context,
+	options anchor.InstallOptions,
+	uninstall bool,
+	approve bool,
+) (installRun, *output.Failure) {
+	directory, err := os.Getwd()
+	if err != nil {
+		return installRun{}, projectFailure(err)
+	}
+
+	tool, err := anchor.New(ctx, directory)
+	if err != nil {
+		return installRun{}, errorFailure(err)
+	}
+
+	project, inProject := foundProject()
+	run := installRun{saving: inProject && !uninstall}
+
+	if run.saving {
+		var failure *output.Failure
+
+		options, run.outcome, failure = resolveCatalog(
+			ctx,
+			project,
+			tool,
+			options,
+			approve,
+		)
+		if failure != nil {
+			return installRun{}, failure
+		}
+	}
+
+	apply := tool.Install
+	if uninstall {
+		apply = tool.Uninstall
+	}
+
+	run.view, err = apply(ctx, options)
+	if err != nil {
+		return installRun{}, errorFailure(err)
+	}
+
+	return run, nil
 }
 
 func installOptions(

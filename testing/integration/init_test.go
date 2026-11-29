@@ -9,7 +9,8 @@ import (
 )
 
 type initData struct {
-	Preview bool `json:"preview"`
+	Preview  bool `json:"preview"`
+	Existing bool `json:"existing"`
 	Scan    struct {
 		Stacks  []string `json:"stacks"`
 		Runners []struct {
@@ -48,7 +49,7 @@ func runInit(
 ) (utilities.Result, initData) {
 	t.Helper()
 
-	arguments := append([]string{"init", "--json"}, args...)
+	arguments := append([]string{"init", "--json", "--approve"}, args...)
 	result := utilities.BeaconWith(
 		t,
 		root,
@@ -87,32 +88,83 @@ func TestInitLeavesTheRepositoryReadyToAsk(t *testing.T) {
 	}
 }
 
-func TestInitProposesRunnersThatEnterWithAYes(t *testing.T) {
+func TestInitRecordsTheRunnersWithTheYes(t *testing.T) {
 	root := goRepository(t, "source/billing")
+
 	_, data := runInit(t, root)
 
-	if len(data.Scan.Runners) != 1 || data.Scan.Runners[0].Name != "test-go" {
-		t.Fatalf("runners = %+v", data.Scan.Runners)
+	text := utilities.ReadFile(t, root+"/"+configPath)
+	if len(data.Scan.Runners) != 1 || data.Scan.Runners[0].Name != "test-go" ||
+		!strings.Contains(text, "test-go") {
+		t.Fatalf("runners = %+v\n%s", data.Scan.Runners, text)
 	}
+}
 
-	file := utilities.WriteFile(t, t.TempDir(), "proposal.json", data.Proposal)
-	blocked := utilities.BeaconWith(
+func TestInitWithoutAYesShowsThePlanAndWritesNothing(t *testing.T) {
+	root := goRepository(t, "source/billing")
+
+	result := utilities.BeaconWith(
 		t,
 		root,
 		utilities.Options{Actor: sampleAgent},
-		"record", "--json", "--file", file,
+		"init", "--json",
 	)
-	approved := utilities.BeaconWith(
-		t,
-		root,
-		utilities.Options{Actor: sampleAgent},
-		"record", "--json", "--approve", "--file", file,
-	)
+
+	envelope := parseEnvelope(t, result.Stdout)
+	if result.Code != 2 || envelope.Error == nil ||
+		envelope.Error.Code != "approval_required" {
+		t.Fatalf("code %d, stdout %s", result.Code, result.Stdout)
+	}
+	if !hintContains(envelope.Hint, "beacon init --approve") {
+		t.Errorf("hint = %v", envelope.Hint)
+	}
+	if present(root, ".beacon") || present(root, "AGENTS.md") {
+		t.Error("init wrote without a yes")
+	}
+}
+
+func TestInitInstallsInTheAgentInTheSameRun(t *testing.T) {
+	root := goRepository(t, "source/billing")
+
+	runInit(t, root)
+
+	for _, name := range []string{
+		"AGENTS.md",
+		".claude/settings.json",
+		".git/hooks/pre-commit",
+	} {
+		if !present(root, name) {
+			t.Errorf("%s was not installed", name)
+		}
+	}
+	if doctor := utilities.Beacon(t, root, "doctor"); doctor.Code != 0 {
+		t.Fatalf("doctor: %s%s", doctor.Stdout, doctor.Stderr)
+	}
+}
+
+func TestInitSkipLeavesTheAgentAlone(t *testing.T) {
+	root := goRepository(t, "source/billing")
+
+	runInit(t, root, "--skip", "hooks", "--skip", "precommit")
+
+	if present(root, ".git/hooks/pre-commit") {
+		t.Error("precommit was installed despite --skip")
+	}
+	if !present(root, "AGENTS.md") {
+		t.Error("the guide was not installed")
+	}
+}
+
+func TestInitFinishesASetupThatWasLeftHalfDone(t *testing.T) {
+	root := goRepository(t, "source/billing")
+	utilities.WriteFile(t, root, configPath, "schema: 1\n")
+
+	result, data := runInit(t, root)
 
 	text := utilities.ReadFile(t, root+"/"+configPath)
-	if blocked.Code != 2 || approved.Code != 0 ||
-		!strings.Contains(text, "test-go") {
-		t.Fatalf("blocked %+v, approved %+v\n%s", blocked, approved, text)
+	if result.Code != 0 || !data.Existing || len(data.Records) != 0 ||
+		!strings.Contains(text, "test-go") || !present(root, "AGENTS.md") {
+		t.Fatalf("code %d, data %+v\n%s", result.Code, data, text)
 	}
 }
 
@@ -129,13 +181,18 @@ func TestInitPreviewChangesNothing(t *testing.T) {
 	}
 }
 
-func TestInitRefusesARepositoryThatAlreadyHasBeacon(t *testing.T) {
+func TestInitTwiceChangesNothing(t *testing.T) {
 	root := goRepository(t, "source/billing")
 	runInit(t, root)
 
-	result, _ := runInit(t, root)
+	result := utilities.BeaconWith(
+		t,
+		root,
+		utilities.Options{Actor: sampleAgent},
+		"init",
+	)
 
-	if result.Code != 1 || !strings.Contains(result.Stdout, "project_exists") {
+	if result.Code != 0 || !strings.Contains(result.Stdout, "nothing to change") {
 		t.Fatalf("code %d, stdout %s", result.Code, result.Stdout)
 	}
 }
@@ -176,5 +233,22 @@ func TestInitKeepsTenCapabilitiesAndAsksAboutTheRest(t *testing.T) {
 	if last := data.Records[len(data.Records)-1]; last.Type != "question" ||
 		!strings.Contains(last.Text, "2 more folders") {
 		t.Errorf("last record = %+v", last)
+	}
+}
+
+func TestInitKeepsTheRunnersTheProjectAlreadyHas(t *testing.T) {
+	root := goRepository(t, "source/billing")
+	utilities.WriteFile(
+		t,
+		root,
+		configPath,
+		"schema: 1\nrunners:\n  custom:\n    run: [make, test]\n",
+	)
+
+	runInit(t, root)
+
+	text := utilities.ReadFile(t, root+"/"+configPath)
+	if !strings.Contains(text, "custom") || !strings.Contains(text, "test-go") {
+		t.Fatalf("config = %s", text)
 	}
 }
