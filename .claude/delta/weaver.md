@@ -13,7 +13,7 @@ El binario `beacon`: un CLI sobre Spider. Toda decisión determinista vive aquí
 
 ## Salida
 
-Sin `--json`, la salida es texto breve para personas. Con `--json`, **todos los comandos devuelven el mismo sobre**:
+Sin `--json`, la salida es texto breve para personas, siempre en este orden: qué pasó (en un fallo, `código: mensaje`), el detalle (líneas de lo que cambió o falló; `details` solo si hay algo que mostrar) y, al final, `next: <paso>` con lo que hay que hacer, o ninguna línea si no hay nada. Es el campo `hint` del sobre. Un repo sin commits no tiene rama base que comparar, así que `brief` y `status` no avisan de ella. Con `--json`, **todos los comandos devuelven el mismo sobre**:
 
 ```json
 {"ok": true, "data": {}, "signals": [], "hint": null}
