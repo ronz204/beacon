@@ -81,7 +81,16 @@ El detalle de cada una vive en su archivo; aquí solo el mapa.
 
 **No queda diseño abierto del núcleo; lo del catálogo, aprobado después, tiene sus puntos abiertos al final de la lista.** Las propuestas R1 a R9 que salieron de la investigación del 2026-11-22 se aprobaron ese mismo día y ya están aplicadas en los archivos de arriba (`survey` las llama "propuestas": ese texto es el de la fecha de la investigación). Lo que sigue son detalles de implementación que se resuelven al construir cada fase:
 
-- **Todo lo que queda por hacer, con su prioridad, está en `PENDING.md`** (raíz del repo).
+- **Pendiente tras el sandbox y los pilotos del 2026-11-28** (sustituye al antiguo `PENDING.md`):
+  - Probar lo que no se pudo ver en una sesión corta: las rules por ruta (`catalog.paths`) por calidad del código y no por transcript, el guardado de registros con `beacon record --file` desde PowerShell y qué hace Claude Code con la decisión `ask` del guardia en modo no interactivo.
+  - Medir lo que falta: tareas que ejerciten `hermes`, `themis`, `athena`, `medusa` y `clotho`, y una con señal `stale` (necesita historial de commits). Los pilotos con haiku (45 sesiones) y sonnet (8) no mostraron que las skills aporten; ver `DRAFTING.md` para la idea de bajar el coste.
+  - Señales en Spider que hoy no existen: promesa con ejecutor sin test → `themis`, y diff grande o nivel 3 → `athena`.
+  - Comandos documentados sin implementar: `beacon stale`, `beacon migrate` (solo existe el esquema 1) y `beacon stats` (los contadores ya se guardan en `.git/beacon/metrics.json`).
+  - La clave `agents` de `config.yaml` se valida y se ordena, pero nada la lee: usarla o quitarla.
+  - El catálogo no guarda una lista de piezas retiradas: si se borra o renombra una, los proyectos que la tengan la dejan huérfana.
+  - Usar Beacon en su propio repo (último paso de la Fase 4); hoy no tiene `.beacon/`.
+  - Deuda: tras `--uninstall` quedan vacías `.claude/rules` y `.claude/skills`, y `beacon doctor` avisa de las 14 piezas como `piece_missing`; unas pocas condiciones con tres operandos y líneas de más de 80 columnas en `ci_test.go` y `doctor_catalog.go`; la suite de integración tarda unos dos minutos.
+  - Publicar: no hay LICENSE y falta la primera release (`.goreleaser.yaml` y el workflow `release` ya están; Scoop y Homebrew siguen sin repositorio).
 - Qué hook sirve en cada agente nuevo para reinyectar antes de editar y tras compactar (R1). En Claude Code está resuelto y confirmado (`anchor`).
 - **Catálogo:** correr el piloto completo (10 tareas, 3 repeticiones, más de un modelo) con tareas que ejerciten las skills que faltan, añadir señales que apunten a `sphinx` y `hermes` (`catalog`).
 - Si el hook de cierre (`Stop`) puede ser útil sin ser ruido: dispara al terminar cada respuesta (Fase 4, con `attest`).
