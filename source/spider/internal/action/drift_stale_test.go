@@ -90,7 +90,7 @@ func TestDriftIgnoresChangesOutsideThePaths(t *testing.T) {
 	}
 }
 
-func TestDriftNeverAppliesToViolatedPromises(t *testing.T) {
+func TestDriftAppliesToViolatedPromisesToo(t *testing.T) {
 	proofs := double.Proofs{promiseKey("bc-c3d4"): proven(ledger.ProofFailed)}
 	sources := sourcesFor(validRoot, proofs)
 	sources.Changes = double.Changes{evidenceCommit: {"src/auth/login.go"}}
@@ -99,8 +99,11 @@ func TestDriftNeverAppliesToViolatedPromises(t *testing.T) {
 
 	requireClean(t, failures)
 	got := driftedPromises(analysis)
-	if !slices.Equal(got, []string{"bc-c4a1"}) {
+	if !slices.Equal(got, []string{"bc-c3d4", "bc-c4a1"}) {
 		t.Fatalf("drifted = %v", got)
+	}
+	if !hasSignal(analysis.Signals, thread.SignalRed, "bc-c3d4") {
+		t.Fatalf("signals = %+v", analysis.Signals)
 	}
 }
 

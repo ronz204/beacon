@@ -140,6 +140,7 @@ func goalLines(goals []ledger.Goal) []BriefLine {
 
 func (t briefTexts) blockerLines(signals []thread.Signal) []BriefLine {
 	var lines []BriefLine
+	drifted := driftedSubjects(signals)
 
 	for _, signal := range signals {
 		switch signal.Kind {
@@ -152,9 +153,14 @@ func (t briefTexts) blockerLines(signals []thread.Signal) []BriefLine {
 				firstLine(t.questions[signal.Related.String()]),
 			))
 		case thread.SignalRed:
+			format := "Red: promise %s: %s"
+			if drifted[signal.Subject.String()] {
+				format = "Red (result older than the code, run " +
+					"beacon check): promise %s: %s"
+			}
 			lines = append(lines, briefLine(
 				BriefBlockers,
-				"Red: promise %s: %s",
+				format,
 				signal.Subject,
 				firstLine(t.promises[signal.Subject.String()]),
 			))
@@ -162,6 +168,18 @@ func (t briefTexts) blockerLines(signals []thread.Signal) []BriefLine {
 	}
 
 	return lines
+}
+
+func driftedSubjects(signals []thread.Signal) map[string]bool {
+	drifted := make(map[string]bool)
+
+	for _, signal := range signals {
+		if signal.Kind == thread.SignalDrift {
+			drifted[signal.Subject.String()] = true
+		}
+	}
+
+	return drifted
 }
 
 func progressLines(snapshot Snapshot) []BriefLine {

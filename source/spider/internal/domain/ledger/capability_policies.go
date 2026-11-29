@@ -97,7 +97,11 @@ func VerifyPromise(
 		}
 	}
 
-	return Verification{status: VerificationViolated}
+	return Verification{
+		status:    VerificationViolated,
+		commit:    result.Commit,
+		footprint: result.Footprint,
+	}
 }
 
 func manualVerification(promise Promise) Verification {

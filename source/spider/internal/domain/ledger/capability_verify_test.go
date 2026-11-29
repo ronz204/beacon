@@ -133,7 +133,7 @@ func TestVerificationKeepsEvidenceCommit(t *testing.T) {
 	if attested.Commit() != "9f3c2ab" {
 		t.Fatalf("attested commit = %q", attested.Commit())
 	}
-	if violated.Commit() != "" {
+	if violated.Commit() != "abc1234" {
 		t.Fatalf("violated commit = %q", violated.Commit())
 	}
 	if !holds.WithDrift().Drifted() {
