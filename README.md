@@ -49,14 +49,13 @@ Releases ship binaries for Windows, Linux and macOS on amd64 and arm64. Check th
 The [manual](MANUAL.md) covers every step in detail. The short version, inside a git repository:
 
 ```sh
-beacon init                    # creates .beacon/ and an open question about the goal
-beacon install --preview       # shows what it would write, without touching anything
-beacon install                 # installs the guide, hooks, rules and skills
-beacon doctor                  # validates the project state
+beacon init --preview          # shows the plan and writes nothing
+beacon init                    # shows the plan, asks once, then sets everything up
+beacon status                  # the whole state, and any setup still missing
 beacon brief                   # the short summary the agent sees at session start
 ```
 
-`init` detects the stack and proposes test runners (for example `go test {pkg} -run {target}`). They enter the config only with a person's yes. `install` also needs that yes the first time, because the `catalog:` section is a level 3 change; grant it with `--approve`.
+`init` detects the stack and proposes test runners (for example `go test {pkg} -run {target}`). It prints a plan and asks `Continue? [y/N]`; with your yes it creates `.beacon/`, records the runners (a level 3 change, so they enter only with a person's yes) and installs the guide, hooks, rules and skills. Without a terminal it never prompts: it exits with code 2 and `beacon init --approve` passes the yes. If it is interrupted, run it again and it finishes what is missing. It does not ask for the goal: tell your agent what the project is for, point it to a document, or let `/beacon-sphinx` interview you.
 
 A promise is created with `beacon record`, which reads a payload from a file (in PowerShell always use `--file`; pipes are not covered by the permission rule):
 
@@ -95,7 +94,7 @@ The guard (`beacon hook guard`) rejects `git commit --no-verify`, the same comma
 `beacon install` also adds a permission policy to `.claude/settings.json`. It keeps the rules you already had and never repeats one:
 
 - **allow:** `beacon` itself and read-only git (`status`, `diff`, `log`, `show`).
-- **ask:** `git commit`, and any edit to `.beacon/`, which should go through the CLI.
+- **ask:** `git commit`, `beacon init --approve` (the yes belongs to the person), and any edit to `.beacon/`, which should go through the CLI.
 - **deny:** `git push`, `git pull`, `git reset --hard`, `git clean`, and reading `.env` files and `secrets/`, for both the Bash and PowerShell tools.
 
 It is a starting point, not a policy: edit `.claude/settings.json` freely, or install with `--skip permissions` to write your own. `beacon install --uninstall` leaves these rules in place, so a deny rule you came to rely on never disappears silently. Claude Code ignores the `allow` entries of a workspace you have not trusted yet in non-interactive mode, but `deny` rules still apply.
@@ -126,7 +125,7 @@ All of them accept `--json`. A failure with exit code 2 asks for a person's yes.
 
 | Command | What it does |
 |---|---|
-| `init`, `install`, `doctor` | Start, install into the agent, and validate |
+| `init`, `install`, `doctor` | Set up, change the agent side later, and validate |
 | `brief`, `status` | Short summary, and the whole state: reds, drift, blocks and pending yeses |
 | `context <paths>` | Which promises and decisions apply to those files |
 | `record`, `close`, `fmt` | Create, close and canonically format records |
