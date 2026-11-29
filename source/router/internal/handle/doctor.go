@@ -29,6 +29,8 @@ func Doctor(printer *output.Printer) *cobra.Command {
 			ctx := command.Context()
 			findings := project.Doctor(ctx)
 			findings = append(findings, catalogFindings(ctx, project)...)
+			setup := setupFindings(ctx, project)
+			findings = append(findings, setup...)
 			details := doctorDetails{Findings: findings}
 
 			if len(errorFindings(findings)) > 0 {
@@ -46,7 +48,12 @@ func Doctor(printer *output.Printer) *cobra.Command {
 				lines = []string{doctorCleanMessage}
 			}
 
-			return succeed(details, lines...)
+			result, _ := succeed(details, lines...)
+			if len(setup) > 0 {
+				result.Hint = runInitHint
+			}
+
+			return result, nil
 		}),
 	}
 }

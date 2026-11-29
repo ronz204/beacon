@@ -236,7 +236,7 @@ func TestInitKeepsTenCapabilitiesAndAsksAboutTheRest(t *testing.T) {
 	}
 }
 
-func TestInitKeepsTheRunnersTheProjectAlreadyHas(t *testing.T) {
+func TestInitDoesNotAddRunnersToAProjectThatHasOne(t *testing.T) {
 	root := goRepository(t, "source/billing")
 	utilities.WriteFile(
 		t,
@@ -248,7 +248,7 @@ func TestInitKeepsTheRunnersTheProjectAlreadyHas(t *testing.T) {
 	runInit(t, root)
 
 	text := utilities.ReadFile(t, root+"/"+configPath)
-	if !strings.Contains(text, "custom") || !strings.Contains(text, "test-go") {
+	if !strings.Contains(text, "custom") || strings.Contains(text, "test-go") {
 		t.Fatalf("config = %s", text)
 	}
 }
@@ -268,5 +268,58 @@ func TestInitTextEndsWithTheNextStep(t *testing.T) {
 	if result.Code != 0 || lines[0] != "init: set up this repository" ||
 		!strings.HasPrefix(last, "next: ") {
 		t.Fatalf("code %d, stdout %s", result.Code, result.Stdout)
+	}
+}
+
+func halfDoneRepository(t *testing.T) string {
+	t.Helper()
+
+	root := goRepository(t, "source/billing")
+	utilities.WriteFile(t, root, configPath, "schema: 1\n")
+
+	return root
+}
+
+func TestStatusNamesTheSetupThatIsMissing(t *testing.T) {
+	root := halfDoneRepository(t)
+
+	result := utilities.Beacon(t, root, "status")
+
+	for _, want := range []string{
+		"setup: no runner is configured",
+		"setup: the guide is not installed",
+		"next: run beacon init",
+	} {
+		if !strings.Contains(result.Stdout, want) {
+			t.Errorf("status lacks %q:\n%s", want, result.Stdout)
+		}
+	}
+	if result.Code != 0 {
+		t.Errorf("status must inform and exit 0, got %d", result.Code)
+	}
+}
+
+func TestStatusHasNoSetupLinesOnceInitFinished(t *testing.T) {
+	root := halfDoneRepository(t)
+	runInit(t, root)
+
+	result := utilities.Beacon(t, root, "status")
+
+	if strings.Contains(result.Stdout, "setup:") {
+		t.Errorf("status = %s", result.Stdout)
+	}
+}
+
+func TestDoctorWarnsAboutAMissingRunnerWithoutFailing(t *testing.T) {
+	root := halfDoneRepository(t)
+
+	result := utilities.Beacon(t, root, "doctor", "--json")
+
+	envelope := parseEnvelope(t, result.Stdout)
+	if result.Code != 0 || !strings.Contains(result.Stdout, "runner_unconfigured") {
+		t.Fatalf("code %d, stdout %s", result.Code, result.Stdout)
+	}
+	if !hintContains(envelope.Hint, "beacon init") {
+		t.Errorf("hint = %v", envelope.Hint)
 	}
 }

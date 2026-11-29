@@ -17,6 +17,7 @@ type summaryData struct {
 	Lines   []spider.BriefLine `json:"lines"`
 	Omitted int                `json:"omitted"`
 	Counts  map[string]int     `json:"counts,omitempty"`
+	Setup   []string           `json:"setup,omitempty"`
 }
 
 type summaryBuilder func(weaver.Weaver, context.Context) (weaver.Summary, error)
@@ -64,12 +65,22 @@ func summaryCommand(
 				return output.Result{}, failure
 			}
 
-			return summaryResult(summary, counted), nil
+			result, data := summaryResult(summary, counted)
+			if counted {
+				gaps := setupGaps(command.Context(), project)
+				result = withSetup(result, &data, gaps)
+				result.Data = data
+			}
+
+			return result, nil
 		}),
 	}
 }
 
-func summaryResult(summary weaver.Summary, counted bool) output.Result {
+func summaryResult(
+	summary weaver.Summary,
+	counted bool,
+) (output.Result, summaryData) {
 	view := summary.View
 	data := summaryData{Lines: view.Lines, Omitted: view.Omitted}
 	lines := make([]string, 0, len(view.Lines)+1)
@@ -87,7 +98,7 @@ func summaryResult(summary weaver.Summary, counted bool) output.Result {
 		result.Hint = uncheckedHint
 	}
 
-	return result
+	return result, data
 }
 
 func countsOf(signals []spider.Signal) map[string]int {

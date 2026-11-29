@@ -117,23 +117,15 @@ func (p Project) RunnersToAdd(
 	}
 
 	runners, _ := values["runners"].(map[string]any)
-	if runners == nil {
-		runners = map[string]any{}
+	if len(runners) > 0 || len(found) == 0 {
+		return []ScanRunner{}, nil, nil
 	}
 
-	added := []ScanRunner{}
+	runners = map[string]any{}
 	for _, runner := range found {
-		if _, known := runners[runner.Name]; known {
-			continue
-		}
-
 		runners[runner.Name] = map[string]any{"run": runner.Run}
-		added = append(added, runner)
 	}
-
-	if len(added) == 0 {
-		return added, nil, nil
-	}
+	added := found
 
 	values["runners"] = runners
 	payload, err := configPayload(values)
