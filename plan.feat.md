@@ -1,6 +1,6 @@
 # Plan: a simpler bootstrap
 
-Branch: `feat/simplify-bootstrap-flow`. Status: decisions approved; phases 1 and 2 built (phases 3 and 4 pending).
+Branch: `feat/simplify-bootstrap-flow`. Status: decisions approved; phases 1 to 3 built (phase 4 pending).
 
 ## Why
 
