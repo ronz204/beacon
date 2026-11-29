@@ -1,0 +1,58 @@
+version: 2
+
+project_name: beacon
+
+before:
+  hooks:
+    - go test -count=1 ./...
+
+builds:
+  - id: beacon
+    main: ./cmd/beacon
+    binary: beacon
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X github.com/ronz204/beacon/source/router.Version={{ .Version }}
+
+archives:
+  - id: beacon
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    name_template: "beacon_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs"
+      - "^test"
+      - "^chore"
+      - "^style"
+
+release:
+  github:
+    owner: ronz204
+    name: beacon
+  draft: true
+  prerelease: auto
