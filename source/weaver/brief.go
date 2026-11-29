@@ -40,7 +40,8 @@ func (w Weaver) summary(
 }
 
 func (w Weaver) hasHistory(ctx context.Context) bool {
-	_, err := system.Git(ctx, w.project.Worktree(), "rev-parse", "--verify", "HEAD")
+	root := w.project.Worktree()
+	_, err := system.Git(ctx, root, "rev-parse", "--verify", "HEAD")
 
 	return err == nil
 }

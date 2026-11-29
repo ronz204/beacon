@@ -2,6 +2,8 @@ package integration_test
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -192,7 +194,8 @@ func TestInitTwiceChangesNothing(t *testing.T) {
 		"init",
 	)
 
-	if result.Code != 0 || !strings.Contains(result.Stdout, "nothing to change") {
+	if result.Code != 0 ||
+		!strings.Contains(result.Stdout, "nothing to change") {
 		t.Fatalf("code %d, stdout %s", result.Code, result.Stdout)
 	}
 }
@@ -316,10 +319,57 @@ func TestDoctorWarnsAboutAMissingRunnerWithoutFailing(t *testing.T) {
 	result := utilities.Beacon(t, root, "doctor", "--json")
 
 	envelope := parseEnvelope(t, result.Stdout)
-	if result.Code != 0 || !strings.Contains(result.Stdout, "runner_unconfigured") {
+	if result.Code != 0 ||
+		!strings.Contains(result.Stdout, "runner_unconfigured") {
 		t.Fatalf("code %d, stdout %s", result.Code, result.Stdout)
 	}
 	if !hintContains(envelope.Hint, "beacon init") {
 		t.Errorf("hint = %v", envelope.Hint)
+	}
+}
+
+func TestInitOutsideAGitRepositorySaysSo(t *testing.T) {
+	root := t.TempDir()
+	utilities.WriteFile(t, root, "go.mod", "module sample\n")
+
+	result := utilities.BeaconWith(
+		t,
+		root,
+		utilities.Options{Actor: sampleAgent},
+		"init", "--json", "--approve",
+	)
+
+	envelope := parseEnvelope(t, result.Stdout)
+	if result.Code != 1 || envelope.Error == nil ||
+		envelope.Error.Code != "repository_missing" {
+		t.Fatalf("code %d, stdout %s", result.Code, result.Stdout)
+	}
+	if !hintContains(envelope.Hint, "git init") {
+		t.Errorf("hint = %v", envelope.Hint)
+	}
+	if present(root, ".beacon") {
+		t.Error("init wrote .beacon outside a repository")
+	}
+}
+
+func TestInitRepairsAPieceThatWasDeleted(t *testing.T) {
+	root := goRepository(t, "source/billing")
+	runInit(t, root)
+	rule := filepath.Join(root, ".claude", "rules", "beacon-errors.md")
+	if err := os.Remove(rule); err != nil {
+		t.Fatal(err)
+	}
+
+	result := utilities.BeaconWith(
+		t,
+		root,
+		utilities.Options{Actor: sampleAgent},
+		"init", "--approve",
+	)
+
+	if result.Code != 0 ||
+		!strings.Contains(result.Stdout, "installed 1 rule in .claude") ||
+		!present(root, ".claude/rules/beacon-errors.md") {
+		t.Fatalf("code %d, stdout %s", result.Code, result.Stdout)
 	}
 }

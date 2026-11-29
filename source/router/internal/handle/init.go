@@ -10,6 +10,7 @@ import (
 	"github.com/ronz204/beacon/source/anchor"
 	"github.com/ronz204/beacon/source/router/internal/output"
 	"github.com/ronz204/beacon/source/spider"
+	"github.com/ronz204/beacon/source/system"
 	"github.com/ronz204/beacon/source/weaver"
 	"github.com/spf13/cobra"
 )
@@ -19,12 +20,16 @@ const (
 	approvalMessage = "init needs the person's yes"
 	approvalHint    = "show the plan to the person; if they say yes, run " +
 		"beacon init --approve"
-	nothingLine = "init: nothing to change"
-	statusHint  = "run beacon status"
-	previewLine = "preview: nothing was written"
-	promptText  = "Continue? [y/N] "
-	noStackHint = "no known stack was found: the runners stay empty; write " +
-		"them in .beacon/config.yaml when the project has a test command"
+	repositoryCode    = "repository_missing"
+	repositoryMessage = "this folder is not inside a git repository"
+	repositoryHint    = "run git init, then run beacon init"
+	nothingLine       = "init: nothing to change"
+	statusHint        = "run beacon status"
+	previewLine       = "preview: nothing was written"
+	promptText        = "Continue? [y/N] "
+	noStackHint       = "no known stack was found: the runners stay empty; " +
+		"write them in .beacon/config.yaml when the project has a test " +
+		"command"
 	goalHint = "tell your agent what this project is for, or run beacon brief"
 )
 
@@ -75,7 +80,7 @@ func Init(printer *output.Printer) *cobra.Command {
 			}
 
 			yes := approve
-			if !yes && !printer.JSON && personAtTerminal() {
+			if !yes && canAsk(printer) {
 				yes = confirmed(command, printer, lines)
 			}
 			if !yes {
@@ -89,7 +94,7 @@ func Init(printer *output.Printer) *cobra.Command {
 				}
 			}
 
-			return applyInit(ctx, directory, plan, skip)
+			return applyInit(ctx, directory, skip)
 		}),
 	}
 
@@ -112,9 +117,11 @@ type initPlan struct {
 }
 
 func (p initPlan) needed() bool {
-	return !p.view.Existing ||
-		len(p.view.Add) > 0 ||
-		len(p.install.view.Changes) > 0
+	return !p.view.Existing || p.hasWork()
+}
+
+func (p initPlan) hasWork() bool {
+	return len(p.view.Add) > 0 || len(p.install.view.Changes) > 0
 }
 
 func (p initPlan) result() initResult {
@@ -128,12 +135,23 @@ func planInit(
 	directory string,
 	skip []string,
 ) (initPlan, *output.Failure) {
+	_, err := system.Git(ctx, directory, "rev-parse", "--git-dir")
+	if err != nil {
+		return initPlan{}, &output.Failure{
+			Code:    repositoryCode,
+			Message: repositoryMessage,
+			Hint:    repositoryHint,
+		}
+	}
+
 	view, err := spider.Init(ctx, directory, true, nil)
 	if err != nil {
 		return initPlan{}, errorFailure(err)
 	}
 
-	install, failure := runInstall(ctx, installOptions(true, skip), false, false)
+	options := installOptions(true, skip)
+
+	install, failure := runInstall(ctx, options, false, false)
 	if failure != nil {
 		return initPlan{}, failure
 	}
@@ -144,7 +162,6 @@ func planInit(
 func applyInit(
 	ctx context.Context,
 	directory string,
-	plan initPlan,
 	skip []string,
 ) (output.Result, *output.Failure) {
 	view, err := spider.Init(
@@ -234,7 +251,7 @@ func planLines(plan initPlan) []string {
 		lines = append(lines, createLine(view.Records))
 	}
 
-	return append(lines, installPlanLines(plan.install.view)...)
+	return append(lines, changeSummary(plan.install.view.Changes, planVerbs)...)
 }
 
 func createLine(records []spider.InitRecord) string {
@@ -263,22 +280,57 @@ func plural(count int, one, many string) string {
 	return fmt.Sprintf("%d %s", count, many)
 }
 
-func installPlanLines(view anchor.InstallView) []string {
-	files, rules, skills := groupChanges(view.Changes)
+var planVerbs = map[string]string{
+	"create": "install",
+	"update": "update",
+	"delete": "remove",
+}
 
+var doneVerbs = map[string]string{
+	"create": "installed",
+	"update": "updated",
+	"delete": "removed",
+}
+
+var changeActions = []string{"create", "update", "delete"}
+
+func changeSummary(
+	changes []anchor.ChangeView,
+	verbs map[string]string,
+) []string {
 	var lines []string
-	if len(files) > 0 {
-		lines = append(lines, "install "+strings.Join(files, ", "))
-	}
-	if rules+skills > 0 {
-		lines = append(lines, fmt.Sprintf(
-			"install %d rules and %d skills in .claude",
-			rules,
-			skills,
-		))
+
+	for _, action := range changeActions {
+		var chosen []anchor.ChangeView
+		for _, change := range changes {
+			if change.Action == action {
+				chosen = append(chosen, change)
+			}
+		}
+
+		files, rules, skills := groupChanges(chosen)
+		if len(files) > 0 {
+			lines = append(lines, verbs[action]+" "+strings.Join(files, ", "))
+		}
+		if pieces := pieceCounts(rules, skills); pieces != "" {
+			lines = append(lines, verbs[action]+" "+pieces+" in .claude")
+		}
 	}
 
 	return lines
+}
+
+func pieceCounts(rules, skills int) string {
+	var parts []string
+
+	if rules > 0 {
+		parts = append(parts, plural(rules, "rule", "rules"))
+	}
+	if skills > 0 {
+		parts = append(parts, plural(skills, "skill", "skills"))
+	}
+
+	return strings.Join(parts, " and ")
 }
 
 func groupChanges(changes []anchor.ChangeView) ([]string, int, int) {
@@ -320,9 +372,10 @@ func doneLines(
 	}
 
 	if !view.Existing {
-		lines = append(lines, fmt.Sprintf(
-			"created .beacon with %d records",
+		lines = append(lines, "created .beacon with "+plural(
 			len(view.Records),
+			"record",
+			"records",
 		))
 	}
 	if recorded {
@@ -335,17 +388,7 @@ func doneLines(
 		}
 	}
 
-	files, rules, skills := groupChanges(run.view.Changes)
-	if len(files) > 0 {
-		lines = append(lines, "installed "+strings.Join(files, ", "))
-	}
-	if rules+skills > 0 {
-		lines = append(lines, fmt.Sprintf(
-			"installed %d rules and %d skills in .claude",
-			rules,
-			skills,
-		))
-	}
+	lines = append(lines, changeSummary(run.view.Changes, doneVerbs)...)
 
 	return lines
 }
@@ -364,6 +407,10 @@ func stacksText(stacks []string) string {
 	}
 
 	return strings.Join(stacks, ", ")
+}
+
+func canAsk(printer *output.Printer) bool {
+	return !printer.JSON && personAtTerminal()
 }
 
 func personAtTerminal() bool {

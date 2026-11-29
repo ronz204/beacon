@@ -67,3 +67,21 @@ func TestPluralNamesOneAndMany(t *testing.T) {
 		t.Errorf("many = %q", got)
 	}
 }
+
+func TestChangeSummaryNamesEachActionAndCountsPieces(t *testing.T) {
+	changes := []anchor.ChangeView{
+		{Path: "AGENTS.md", Action: "update", Parts: []string{"guide"}},
+		{Path: ".claude/rules/a.md", Action: "create", Parts: []string{"rule"}},
+		{Path: ".claude/skills/b", Action: "update", Parts: []string{"skill"}},
+		{Path: ".claude/skills/c", Action: "update", Parts: []string{"skill"}},
+	}
+
+	got := strings.Join(changeSummary(changes, planVerbs), "\n")
+
+	want := "install 1 rule in .claude\n" +
+		"update AGENTS.md\n" +
+		"update 2 skills in .claude"
+	if got != want {
+		t.Errorf("summary = %q, want %q", got, want)
+	}
+}
