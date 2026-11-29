@@ -14,6 +14,10 @@ const (
 	ExitBlocked = 2
 )
 
+const nextLabel = "next:"
+
+var emptyJSON = map[string]bool{"null": true, "{}": true, "[]": true}
+
 type Printer struct {
 	Stdout io.Writer
 	Stderr io.Writer
@@ -82,7 +86,7 @@ func (p *Printer) done(result Result) {
 		fmt.Fprintf(p.Stdout, "skill: %s\n", skill)
 	}
 	if result.Hint != "" {
-		fmt.Fprintf(p.Stdout, "hint: %s\n", result.Hint)
+		fmt.Fprintf(p.Stdout, "%s %s\n", nextLabel, result.Hint)
 	}
 
 	p.Exit = result.Exit
@@ -108,12 +112,14 @@ func (p *Printer) fail(failure Failure) {
 		return
 	}
 
-	writeLines(p.Stderr, failure.Lines)
 	fmt.Fprintf(p.Stderr, "%s: %s\n", failure.Code, failure.Message)
+	writeLines(p.Stderr, failure.Lines)
 	if len(failure.Lines) == 0 {
 		p.writeDetails(failure.Details)
 	}
-	fmt.Fprintf(p.Stderr, "hint: %s\n", failure.Hint)
+	if failure.Hint != "" {
+		fmt.Fprintf(p.Stderr, "%s %s\n", nextLabel, failure.Hint)
+	}
 
 	p.Exit = code
 }
@@ -124,7 +130,7 @@ func (p *Printer) writeDetails(details any) {
 	}
 
 	encoded, err := json.Marshal(details)
-	if err != nil {
+	if err != nil || emptyJSON[string(encoded)] {
 		return
 	}
 

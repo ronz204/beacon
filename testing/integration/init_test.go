@@ -11,7 +11,7 @@ import (
 type initData struct {
 	Preview  bool `json:"preview"`
 	Existing bool `json:"existing"`
-	Scan    struct {
+	Scan     struct {
 		Stacks  []string `json:"stacks"`
 		Runners []struct {
 			Name string   `json:"name"`
@@ -250,5 +250,23 @@ func TestInitKeepsTheRunnersTheProjectAlreadyHas(t *testing.T) {
 	text := utilities.ReadFile(t, root+"/"+configPath)
 	if !strings.Contains(text, "custom") || !strings.Contains(text, "test-go") {
 		t.Fatalf("config = %s", text)
+	}
+}
+
+func TestInitTextEndsWithTheNextStep(t *testing.T) {
+	root := goRepository(t, "source/billing")
+
+	result := utilities.BeaconWith(
+		t,
+		root,
+		utilities.Options{Actor: sampleAgent},
+		"init", "--approve",
+	)
+
+	lines := strings.Split(strings.TrimSpace(result.Stdout), "\n")
+	last := lines[len(lines)-1]
+	if result.Code != 0 || lines[0] != "init: set up this repository" ||
+		!strings.HasPrefix(last, "next: ") {
+		t.Fatalf("code %d, stdout %s", result.Code, result.Stdout)
 	}
 }

@@ -185,7 +185,7 @@ func TestBriefWithoutABaseSaysThatPendingYesesWereNotChecked(t *testing.T) {
 	if strings.Contains(result.Stdout, "Needs approval") {
 		t.Fatalf("nothing can be pending without a base: %s", result.Stdout)
 	}
-	if !strings.Contains(text.Stdout, "hint: no base branch") {
+	if !strings.Contains(text.Stdout, "next: no base branch") {
 		t.Fatalf("the text brief must carry the hint: %s", text.Stdout)
 	}
 
@@ -241,5 +241,17 @@ func TestBriefListsAnOpenQuestionThatBlocksNothing(t *testing.T) {
 	}
 	if saved.Code != 0 || !found {
 		t.Fatalf("saved %+v, brief %s", saved, result.Stdout)
+	}
+}
+
+func TestBriefInARepositoryWithoutCommitsHasNoBaseHint(t *testing.T) {
+	root := goRepository(t, "source/billing")
+	runInit(t, root)
+
+	result := utilities.Beacon(t, root, "brief", "--json")
+
+	envelope := parseEnvelope(t, result.Stdout)
+	if result.Code != 0 || envelope.Hint != nil {
+		t.Fatalf("code %d, hint %v", result.Code, envelope.Hint)
 	}
 }

@@ -314,7 +314,10 @@ func doneLines(
 	run installRun,
 	recorded bool,
 ) []string {
-	lines := []string{"stack: " + stacksText(view.Scan.Stacks)}
+	lines := []string{
+		doneHeadline(view),
+		"stack: " + stacksText(view.Scan.Stacks),
+	}
 
 	if !view.Existing {
 		lines = append(lines, fmt.Sprintf(
@@ -345,6 +348,14 @@ func doneLines(
 	}
 
 	return lines
+}
+
+func doneHeadline(view spider.InitView) string {
+	if view.Existing {
+		return "init: finished the setup"
+	}
+
+	return "init: set up this repository"
 }
 
 func stacksText(stacks []string) string {

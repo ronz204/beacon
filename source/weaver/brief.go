@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/ronz204/beacon/source/spider"
+	"github.com/ronz204/beacon/source/system"
 	"github.com/ronz204/beacon/source/weaver/internal/action"
 )
 
@@ -20,10 +21,12 @@ func (w Weaver) summary(
 	build func(context.Context, []string) (spider.BriefView, []spider.Finding),
 ) (Summary, error) {
 	pending, err := w.differ.Pending(ctx)
-	checked := !action.IsBaseMissing(err)
-	if err != nil && checked {
+	missing := action.IsBaseMissing(err)
+	if err != nil && !missing {
 		return Summary{}, err
 	}
+
+	checked := !missing || !w.hasHistory(ctx)
 
 	lines := make([]string, 0, len(pending))
 	for _, entry := range pending {
@@ -34,4 +37,10 @@ func (w Weaver) summary(
 	view.Signals = append(view.Signals, pendingSignals(pending)...)
 
 	return Summary{View: view, Findings: findings, PendingChecked: checked}, nil
+}
+
+func (w Weaver) hasHistory(ctx context.Context) bool {
+	_, err := system.Git(ctx, w.project.Worktree(), "rev-parse", "--verify", "HEAD")
+
+	return err == nil
 }
