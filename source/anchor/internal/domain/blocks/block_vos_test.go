@@ -61,7 +61,7 @@ func TestMethodGuideIsAValidShortBlock(t *testing.T) {
 	}
 
 	lines := strings.Count(block.String(), "\n") + 1
-	if lines > 30 {
-		t.Errorf("method block has %d lines, want at most 30", lines)
+	if lines > 60 {
+		t.Errorf("method block has %d lines, want at most 60", lines)
 	}
 }

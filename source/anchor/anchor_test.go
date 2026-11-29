@@ -133,7 +133,7 @@ func TestUninstallKeepsABlockThePersonEdited(t *testing.T) {
 	}
 
 	edited := []byte(strings.Replace(
-		string(installed), "Follow it.", "Follow it, mostly.", 1,
+		string(installed), "follow it.", "follow it, mostly.", 1,
 	))
 	if err := os.WriteFile(notes, edited, 0o644); err != nil {
 		t.Fatal(err)

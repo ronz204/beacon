@@ -1,15 +1,43 @@
 <!-- BEGIN BEACON (managed block: do not edit inside) -->
 ## Beacon: project memory with checked promises
 
-Beacon keeps the project's goal, promises, decisions and open questions in `.beacon/`. Use the `beacon` CLI (add `--json`); never edit those files by hand.
+Beacon keeps this project's goal, promises, decisions and open questions in `.beacon/` and checks the promises with code. Use the `beacon` CLI (add `--json` when you parse the output); never edit `.beacon/` by hand.
 
-1. **Start.** At the start of a session run `beacon brief`: active goal, blockers, red or drifting promises, work in progress.
+### Every task
+1. **Start.** Run `beacon brief`: goal, blockers, red or drifting promises, open questions, work in progress. A `skill:` line names a skill that fits the situation: open it.
 2. **Orient.** Before editing code run `beacon context <paths>` for the files you will touch, and respect what it returns. If the request pulls away from the goal, say so in one line.
-3. **Don't guess.** If you cannot decide something without inventing it, ask the user (one question at a time) or record it as a question with `beacon record`.
-4. **Record what lasts.** Record decisions, questions and new promises (they enter as `proposed`; state a concrete result with concrete inputs and outputs) as they happen; pass long text with `beacon record --file <path>`. Small changes need no record. If work is too big to resume from the request plus `git diff`, create a `work` with the user's request verbatim.
-5. **Promises are the contract.** Tests cite the id of the promise they prove. Never edit, weaken or delete an active promise, a runner or a visual baseline to make something pass: Beacon will ask the user for a yes, and you must wait for it.
-6. **Check before you finish.** Run `beacon check` on the capabilities you touched. Report each promise's real state (Holds, Attested, Unverified, Violated, drift). Never call something Holds unless a check passed.
-7. **The person delivers.** Never commit, push or open a PR yourself. Then ask the person about each manual promise whose code changed, one at a time, with `beacon attest`. End with: promises touched, changes to project state, what is pending.
+3. **Don't guess.** If you cannot decide something without inventing it, ask the person (one question at a time) or record it as a question.
+4. **Test first.** For behavior a promise covers, write the test that cites the promise id, see it fail for the right reason, then write the least code that passes. A test that passes before the code exists proves nothing.
+5. **Check.** Run `beacon check <capability>` for each capability you touched.
+6. **Hand over.** Never commit, push or open a PR: the person delivers. Ask about each manual promise whose code changed, one at a time, with `beacon attest`.
 
-When Beacon blocks something, its message says exactly what to do. Follow it.
+### Records
+Send a record with `beacon record --file <path>` (in PowerShell never through a pipe). The payload is `{type, record}`; `type` is `goal`, `capability`, `decision`, `question`, `guide` or `work`:
+
+```yaml
+type: capability
+record:
+  name: pricing
+  intent: Compute the price of an order line
+  paths: ["src/**"]
+  promises:
+    - text: WHEN qty is 2 and unit is 3 THE SYSTEM SHALL return 6
+      check: {runner: test-go, pkg: ./src, target: TestPrice}
+      status: proposed
+```
+
+- A new promise states one observable result with concrete inputs and outputs, omits its `id` and enters as `proposed`. To change a record, resend all of it with the ids it already has.
+- A decision has `what`, `why` and `status: active`; a question has `text` and `status: open`. Record them as they happen. Small changes need no record. If the work is too big to resume from the request plus `git diff`, create a `work` with the request verbatim.
+
+### Never
+- Edit, weaken or delete an active promise, a runner or a visual baseline to make something pass.
+- Pass `--approve` yourself or answer a yes for the person.
+- Skip the pre-commit (`--no-verify`, another hooks path) or edit `.claude/settings.json`.
+- Call a promise Holds unless a check passed in this session.
+
+### When Beacon blocks
+Exit code 2 means the change needs the person's yes. Stop, tell them exactly what is pending, and rerun the same command with `--approve` only after they say yes. Any other failure prints a `hint`: follow it.
+
+### Closing report
+States: Holds (a check passed), Attested (a person confirmed it), Unverified (nothing backs it), Violated (a check failed), drift (the code changed since the result). End with the promises touched and the real state of each, the changes to project state (`beacon diff`) and what is pending. Say which check you skipped.
 <!-- END BEACON -->
