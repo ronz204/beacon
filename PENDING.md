@@ -67,7 +67,6 @@ El catálogo sigue siendo una hipótesis. Hasta hoy: unas 80 sesiones con `haiku
 - [ ] Tras `--uninstall` quedan vacías las carpetas `.claude/rules` y `.claude/skills` (una prueba fija que la de rules se queda).
 - [ ] Tras `--uninstall`, `beacon doctor` avisa de las 14 piezas como `piece_missing`, porque la sección `catalog:` se conserva a propósito.
 - [ ] Unas pocas condiciones con tres operandos y líneas de más de 80 columnas en archivos anteriores (`ci_test.go`, `doctor_catalog.go`) contra `code-golang-style`.
-- [ ] La prueba de integración `TestContextSurvivesAnAttestedCommitThatNoLongerExists` falló una vez en una corrida completa y pasó sola y en la siguiente. Si vuelve a fallar, investigarla.
 - [ ] La suite de integración tarda unos dos minutos (compila el binario y crea repositorios de git).
 - [ ] Algunos commits mezclan KB y plan en uno solo (`1263096`), contra la política de commits; los tres commits de código del guardia y de la retirada del CI también se unieron (`8a17b31`).
 - [ ] Antes de fusionar: revisar los 76 commits de la rama y decidir si se aplastan. La rama nunca se subió.
