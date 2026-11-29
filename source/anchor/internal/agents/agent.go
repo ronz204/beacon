@@ -21,6 +21,7 @@ const (
 	PartAttributes Part = "attributes"
 	PartImport     Part = "import"
 	PartPermission Part = "permission"
+	PartPolicy     Part = "permissions"
 	PartHooks      Part = "hooks"
 	PartReinject   Part = "reinject"
 	PartPrecommit  Part = "precommit"
@@ -46,6 +47,7 @@ type Options struct {
 	Hooks     bool
 	Reinject  bool
 	Precommit bool
+	Policy    bool
 	Pieces    []Piece
 	Retired   []Piece
 }

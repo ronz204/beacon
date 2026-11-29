@@ -15,9 +15,15 @@ const (
 	skipHooks     = "hooks"
 	skipReinject  = "reinject"
 	skipPrecommit = "precommit"
+	skipPolicy    = "permissions"
 )
 
-var skipParts = []string{skipHooks, skipReinject, skipPrecommit}
+var skipParts = []string{
+	skipHooks,
+	skipReinject,
+	skipPrecommit,
+	skipPolicy,
+}
 
 func Install(printer *output.Printer) *cobra.Command {
 	var preview, uninstall, approve bool
@@ -94,7 +100,7 @@ func Install(printer *output.Printer) *cobra.Command {
 		&skip,
 		"skip",
 		nil,
-		"leave out hooks, reinject, precommit or a piece by name",
+		"leave out hooks, reinject, precommit, permissions or a piece by name",
 	)
 	flags.BoolVar(
 		&approve,
@@ -117,6 +123,7 @@ func installOptions(
 		Hooks:      hooks,
 		Reinject:   hooks && !slices.Contains(skip, skipReinject),
 		Precommit:  !slices.Contains(skip, skipPrecommit),
+		Policy:     !slices.Contains(skip, skipPolicy),
 		SkipPieces: pieceNames(skip),
 	}
 }

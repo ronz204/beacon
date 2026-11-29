@@ -1,9 +1,11 @@
 package claude
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/ronz204/beacon/source/anchor/internal/agents"
+	"github.com/ronz204/beacon/source/anchor/internal/assets"
 	"github.com/ronz204/beacon/source/anchor/internal/domain/blocks"
 )
 
@@ -23,8 +25,13 @@ const (
 )
 
 var (
-	shellTools = []string{"Bash", "PowerShell"}
+	shellTools   = []string{"Bash", "PowerShell"}
+	policyLevels = []string{"allow", "ask", "deny"}
 )
+
+type settingsTemplate struct {
+	Permissions map[string][]string `json:"permissions"`
+}
 
 func (Agent) Moments() []agents.Moment {
 	return []agents.Moment{
@@ -60,6 +67,11 @@ func (Agent) Contribute(
 		}},
 	}
 
+	policy, err := policyFiles(options)
+	if err != nil {
+		return agents.Contribution{}, err
+	}
+
 	files, err := hookFiles(options)
 	if err != nil {
 		return agents.Contribution{}, err
@@ -70,6 +82,7 @@ func (Agent) Contribute(
 		return agents.Contribution{}, err
 	}
 
+	contribution.Entries = append(contribution.Entries, policy...)
 	contribution.Entries = append(contribution.Entries, files...)
 	contribution.Files = pieces.Files
 	contribution.Retired = pieces.Retired
@@ -94,6 +107,38 @@ func permissionEntries() ([]blocks.Entry, error) {
 	}
 
 	return entries, nil
+}
+
+func policyFiles(options agents.Options) ([]agents.EntryFile, error) {
+	if !options.Policy {
+		return nil, nil
+	}
+
+	var template settingsTemplate
+	raw := []byte(assets.ClaudeSettings)
+	if err := json.Unmarshal(raw, &template); err != nil {
+		return nil, err
+	}
+
+	var entries []blocks.Entry
+	for _, level := range policyLevels {
+		for _, rule := range template.Permissions[level] {
+			entry, err := blocks.ParseEntry(
+				blocks.EntryAppend, rule, "permissions", level,
+			)
+			if err != nil {
+				return nil, err
+			}
+
+			entries = append(entries, entry)
+		}
+	}
+
+	return []agents.EntryFile{{
+		Path:    settingsPath,
+		Part:    agents.PartPolicy,
+		Entries: entries,
+	}}, nil
 }
 
 func hookFiles(options agents.Options) ([]agents.EntryFile, error) {

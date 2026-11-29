@@ -184,8 +184,42 @@ func TestInstallReportsWhatTheOptionsSkip(t *testing.T) {
 		options anchor.InstallOptions
 		want    int
 	}{
-		{anchor.InstallOptions{Preview: true, Precommit: true}, 2},
-		{anchor.InstallOptions{Preview: true, Hooks: true, Precommit: true}, 1},
+		{
+			anchor.InstallOptions{
+				Preview:   true,
+				Precommit: true,
+				Policy:    true,
+			},
+			2,
+		},
+		{
+			anchor.InstallOptions{
+				Preview:   true,
+				Hooks:     true,
+				Precommit: true,
+				Policy:    true,
+			},
+			1,
+		},
+		{
+			anchor.InstallOptions{
+				Preview:   true,
+				Hooks:     true,
+				Reinject:  true,
+				Precommit: true,
+				Policy:    true,
+			},
+			0,
+		},
+		{
+			anchor.InstallOptions{
+				Preview:  true,
+				Hooks:    true,
+				Reinject: true,
+				Policy:   true,
+			},
+			1,
+		},
 		{
 			anchor.InstallOptions{
 				Preview:   true,
@@ -193,9 +227,8 @@ func TestInstallReportsWhatTheOptionsSkip(t *testing.T) {
 				Reinject:  true,
 				Precommit: true,
 			},
-			0,
+			1,
 		},
-		{anchor.InstallOptions{Preview: true, Hooks: true, Reinject: true}, 1},
 	}
 
 	for _, c := range cases {

@@ -2,7 +2,6 @@ package integration_test
 
 import (
 	"encoding/json"
-	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -10,9 +9,7 @@ import (
 	"github.com/ronz204/beacon/testing/utilities"
 )
 
-const claudeTemplate = "../../templates/claude/settings.json"
-
-type templateSettings struct {
+type policySettings struct {
 	Permissions struct {
 		Allow []string `json:"allow"`
 		Ask   []string `json:"ask"`
@@ -20,57 +17,84 @@ type templateSettings struct {
 	} `json:"permissions"`
 }
 
-func readTemplate(t *testing.T) (string, templateSettings) {
+func readPolicy(t *testing.T, root string) policySettings {
 	t.Helper()
 
-	raw, err := os.ReadFile(claudeTemplate)
-	if err != nil {
-		t.Fatal(err)
+	settings := filepath.Join(root, ".claude", "settings.json")
+	var parsed policySettings
+	text := utilities.ReadFile(t, settings)
+	if err := json.Unmarshal([]byte(text), &parsed); err != nil {
+		t.Fatalf("invalid settings %q: %v", text, err)
 	}
 
-	var parsed templateSettings
-	if err := json.Unmarshal(raw, &parsed); err != nil {
-		t.Fatalf("the template is not valid JSON: %v", err)
-	}
-
-	return string(raw), parsed
+	return parsed
 }
 
-func TestTheClaudeTemplateDeniesPushAndSecrets(t *testing.T) {
-	_, template := readTemplate(t)
+func TestInstallAddsTheDefaultPermissionPolicy(t *testing.T) {
+	root := newBareRepository(t)
+
+	runInstall(t, root)
+	parsed := readPolicy(t, root)
 
 	for _, want := range []string{
 		"Bash(git push *)",
 		"PowerShell(git push *)",
 		"Read(**/.env)",
 	} {
-		if !slices.Contains(template.Permissions.Deny, want) {
-			t.Errorf("the template does not deny %q", want)
+		if !slices.Contains(parsed.Permissions.Deny, want) {
+			t.Errorf("install did not deny %q", want)
 		}
+	}
+	if !slices.Contains(parsed.Permissions.Ask, "Bash(git commit *)") {
+		t.Errorf("ask = %v", parsed.Permissions.Ask)
 	}
 }
 
-func TestInstallKeepsTheClaudeTemplateAndAddsItsOwnRules(t *testing.T) {
-	text, template := readTemplate(t)
+func TestInstallCanLeaveThePolicyOut(t *testing.T) {
 	root := newBareRepository(t)
-	utilities.WriteFile(t, root, ".claude/settings.json", text)
+
+	data := runInstall(t, root, "--skip", "permissions")
+	parsed := readPolicy(t, root)
+
+	if len(parsed.Permissions.Deny) != 0 || len(parsed.Permissions.Ask) != 0 {
+		t.Errorf("permissions = %+v", parsed.Permissions)
+	}
+	if !slices.Contains(data.Skipped, "permissions") {
+		t.Errorf("skipped = %v", data.Skipped)
+	}
+}
+
+func TestInstallDoesNotRepeatARuleThePersonAlreadyHad(t *testing.T) {
+	root := newBareRepository(t)
+	utilities.WriteFile(t, root, ".claude/settings.json", existingSettings)
 
 	runInstall(t, root)
-	parsed := readSettings(t, root)
+	parsed := readPolicy(t, root)
 
-	if len(parsed.Permissions.Deny) != len(template.Permissions.Deny) {
-		t.Errorf("deny rules changed: %v", parsed.Permissions.Deny)
-	}
-	for _, want := range []string{"Bash(beacon *)", "PowerShell(beacon *)"} {
-		if !slices.Contains(parsed.Permissions.Allow, want) {
-			t.Errorf("install did not allow %q", want)
+	count := 0
+	for _, rule := range parsed.Permissions.Deny {
+		if rule == "Read(**/.env)" {
+			count++
 		}
 	}
+	if count != 1 {
+		t.Errorf("Read(**/.env) appears %d times", count)
+	}
+}
 
+func TestUninstallKeepsThePermissionPolicy(t *testing.T) {
+	root := newBareRepository(t)
+
+	runInstall(t, root)
 	runInstall(t, root, "--uninstall")
+	parsed := readPolicy(t, root)
 
-	path := filepath.Join(root, ".claude", "settings.json")
-	if utilities.ReadFile(t, path) != text {
-		t.Error("uninstall did not give the template back byte for byte")
+	if !slices.Contains(parsed.Permissions.Deny, "Bash(git push *)") {
+		t.Errorf("uninstall removed the policy: %v", parsed.Permissions.Deny)
+	}
+	for _, rule := range parsed.Permissions.Allow {
+		if rule == "Bash(beacon *)" {
+			t.Error("uninstall kept the beacon allow rule")
+		}
 	}
 }

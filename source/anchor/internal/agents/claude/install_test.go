@@ -13,6 +13,7 @@ import (
 type settings struct {
 	Permissions struct {
 		Allow []string `json:"allow"`
+		Ask   []string `json:"ask"`
 		Deny  []string `json:"deny"`
 	} `json:"permissions"`
 	Hooks map[string][]struct {
@@ -210,5 +211,30 @@ func TestWithoutPiecesNoFilesAreContributed(t *testing.T) {
 
 	if err != nil || len(contribution.Files) != 0 {
 		t.Errorf("files = %+v, err %v", contribution.Files, err)
+	}
+}
+
+func TestThePolicyAddsAskAndDenyRulesWhenAsked(t *testing.T) {
+	parsed := installed(t, agents.Options{Policy: true})
+
+	if !slices.Contains(parsed.Permissions.Deny, "Bash(git push *)") {
+		t.Errorf("deny = %v", parsed.Permissions.Deny)
+	}
+	if !slices.Contains(parsed.Permissions.Deny, "PowerShell(git push *)") {
+		t.Errorf("deny = %v", parsed.Permissions.Deny)
+	}
+	if !slices.Contains(parsed.Permissions.Ask, "Bash(git commit *)") {
+		t.Errorf("ask = %v", parsed.Permissions.Ask)
+	}
+	if !slices.Contains(parsed.Permissions.Allow, "Bash(git status)") {
+		t.Errorf("allow = %v", parsed.Permissions.Allow)
+	}
+}
+
+func TestWithoutThePolicyThereAreNoAskOrDenyRules(t *testing.T) {
+	parsed := installed(t, agents.Options{Hooks: true, Reinject: true})
+
+	if len(parsed.Permissions.Ask) != 0 || len(parsed.Permissions.Deny) != 0 {
+		t.Errorf("permissions = %+v", parsed.Permissions)
 	}
 }

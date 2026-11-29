@@ -120,6 +120,7 @@ func agentOptions(
 		Hooks:     options.Hooks,
 		Reinject:  options.Reinject,
 		Precommit: options.Precommit,
+		Policy:    options.Policy,
 		Pieces:    pieces,
 		Retired:   retired,
 	}
@@ -140,6 +141,9 @@ func skippedParts(options InstallOptions) []string {
 	}
 	if !options.Precommit {
 		skipped = append(skipped, string(agents.PartPrecommit))
+	}
+	if !options.Policy {
+		skipped = append(skipped, string(agents.PartPolicy))
 	}
 
 	return append(skipped, options.SkipPieces...)

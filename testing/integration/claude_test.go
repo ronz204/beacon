@@ -51,7 +51,7 @@ func TestInstallKeepsWhatClaudeSettingsAlreadyHad(t *testing.T) {
 	root := newBareRepository(t)
 	utilities.WriteFile(t, root, ".claude/settings.json", existingSettings)
 
-	runInstall(t, root)
+	runInstall(t, root, "--skip", "permissions")
 	parsed := readSettings(t, root)
 
 	if parsed.Model != "sample-model" || len(parsed.Permissions.Deny) != 1 {
@@ -72,7 +72,7 @@ func TestUninstallGivesTheSettingsBackByteForByte(t *testing.T) {
 	root := newBareRepository(t)
 	utilities.WriteFile(t, root, ".claude/settings.json", existingSettings)
 
-	runInstall(t, root)
+	runInstall(t, root, "--skip", "permissions")
 	runInstall(t, root, "--uninstall")
 
 	path := filepath.Join(root, ".claude", "settings.json")
@@ -116,7 +116,8 @@ func TestInstallSkipsWhatTheFlagsLeaveOut(t *testing.T) {
 
 	for _, c := range cases {
 		root := newBareRepository(t)
-		runInstall(t, root, c.args...)
+		args := append([]string{"--skip", "permissions"}, c.args...)
+		runInstall(t, root, args...)
 
 		parsed := readSettings(t, root)
 		if len(parsed.Hooks["SessionStart"]) != c.start ||

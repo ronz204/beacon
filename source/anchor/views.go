@@ -13,6 +13,7 @@ type InstallOptions struct {
 	Hooks      bool
 	Reinject   bool
 	Precommit  bool
+	Policy     bool
 	SkipPieces []string
 	Binding    CatalogBinding
 	Reconcile  bool
