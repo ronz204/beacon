@@ -110,9 +110,25 @@ func (p *Printer) fail(failure Failure) {
 
 	writeLines(p.Stderr, failure.Lines)
 	fmt.Fprintf(p.Stderr, "%s: %s\n", failure.Code, failure.Message)
+	if len(failure.Lines) == 0 {
+		p.writeDetails(failure.Details)
+	}
 	fmt.Fprintf(p.Stderr, "hint: %s\n", failure.Hint)
 
 	p.Exit = code
+}
+
+func (p *Printer) writeDetails(details any) {
+	if details == nil {
+		return
+	}
+
+	encoded, err := json.Marshal(details)
+	if err != nil {
+		return
+	}
+
+	fmt.Fprintf(p.Stderr, "details: %s\n", encoded)
 }
 
 func optionalHint(hint string) *string {
